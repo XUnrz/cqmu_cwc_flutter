@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../models/api_endpoint.dart';
 import '../services/app_state.dart';
 import '../services/cwc_client.dart';
+import '../theme/glass_background.dart';
 import '../utils/format.dart';
+import '../widgets/glass_action_button.dart';
 import '../widgets/output_log.dart';
 
 /// 单个接口的调用页：参数表单 + 结果 JSON。
@@ -22,7 +25,6 @@ class _EndpointPageState extends State<EndpointPage> {
       <String, TextEditingController>{};
 
   bool _loading = false;
-  bool _showSecrets = false;
   String? _error;
   Map<String, dynamic>? _response;
 
@@ -65,34 +67,30 @@ class _EndpointPageState extends State<EndpointPage> {
     return k.contains('password') || k == 'pwd' || k == 'repwd';
   }
 
+  Future<void> _confirmWrite() async {
+    final bool? ok = await GlassDialog.show<bool>(
+      context: context,
+      title: '确认提交',
+      message:
+          '${endpoint.method} ${endpoint.path}\n\n'
+          '该请求会真实提交到服务器，请确认参数无误。',
+      actions: <GlassDialogAction>[
+        GlassDialogAction(
+          label: '取消',
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+        GlassDialogAction(
+          label: '提交',
+          isPrimary: true,
+          onPressed: () => Navigator.of(context).pop(true),
+        ),
+      ],
+    );
+    if (ok == true) await _call();
+  }
+
   Future<void> _call() async {
     if (endpoint.isUpload) return;
-    if (endpoint.isWrite) {
-      final bool? ok = await showDialog<bool>(
-        context: context,
-        builder: (BuildContext context) => AlertDialog(
-          icon: const Icon(Icons.warning_amber_rounded),
-          title: const Text('确认提交'),
-          content: Text(
-            '${endpoint.method} ${endpoint.path}\n\n'
-            '该请求会真实提交到服务器，请确认参数无误。',
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('提交'),
-            ),
-          ],
-        ),
-      );
-      if (ok != true) return;
-      if (!mounted) return;
-    }
-
     FocusScope.of(context).unfocus();
     final Map<String, String> params = <String, String>{
       for (final MapEntry<String, TextEditingController> e
@@ -130,12 +128,15 @@ class _EndpointPageState extends State<EndpointPage> {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     final bool ok = _response != null && isSuccess(_response!);
-    return Scaffold(
-      appBar: AppBar(
+    return GlassScaffold(
+      extendBody: false,
+      background: const GlassBackground(),
+      appBar: GlassAppBar(
+        leading: const GlassBackButton(),
         title: const Text('接口调用'),
         actions: <Widget>[
-          IconButton(
-            tooltip: '复制路径',
+          GlassIconButton(
+            semanticLabel: '复制路径',
             icon: const Icon(Icons.copy),
             onPressed: () => copyText(context, endpoint.path),
           ),
@@ -144,12 +145,10 @@ class _EndpointPageState extends State<EndpointPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: <Widget>[
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(14),
-            ),
+          GlassContainer.card(
+            surfaceStyle: GlassSurfaceStyle.solid,
+            padding: const EdgeInsets.all(16),
+            color: scheme.surfaceContainerHigh,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -208,13 +207,19 @@ class _EndpointPageState extends State<EndpointPage> {
             children: <Widget>[
               Text('参数', style: theme.textTheme.titleMedium),
               const Spacer(),
-              TextButton.icon(
-                onPressed: _loading ? null : () => setState(_resetTemplate),
-                icon: const Icon(Icons.restart_alt, size: 18),
-                label: const Text('按会话填充'),
+              GlassActionButton(
+                icon: Icons.restart_alt,
+                label: '按会话填充',
+                onTap: () => setState(_resetTemplate),
+                enabled: !_loading,
+                style: GlassButtonStyle.transparent,
+                width: 128,
+                height: 36,
+                fontSize: 13,
               ),
             ],
           ),
+          const SizedBox(height: 10),
           if (endpoint.params.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -229,48 +234,53 @@ class _EndpointPageState extends State<EndpointPage> {
             for (final String key in endpoint.params)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: TextField(
-                  controller: _controllers[key],
-                  enabled: !_loading,
-                  obscureText: _isSecret(key) && !_showSecrets,
-                  decoration: InputDecoration(
-                    labelText: key,
-                    helperText: _hint(key),
-                    border: const OutlineInputBorder(),
-                    suffixIcon: _isSecret(key)
-                        ? IconButton(
-                            tooltip: _showSecrets ? '隐藏' : '显示',
-                            icon: Icon(
-                              _showSecrets
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined,
-                            ),
-                            onPressed: () =>
-                                setState(() => _showSecrets = !_showSecrets),
-                          )
-                        : null,
-                  ),
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
-                ),
+                child: _isSecret(key)
+                    ? GlassPasswordField(
+                        controller: _controllers[key],
+                        placeholder: key,
+                        enabled: !_loading,
+                        surfaceStyle: GlassSurfaceStyle.solid,
+                      )
+                    : GlassTextField(
+                        controller: _controllers[key],
+                        placeholder: key,
+                        enabled: !_loading,
+                        surfaceStyle: GlassSurfaceStyle.solid,
+                        textStyle: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 13,
+                        ),
+                        bottom: _hint(key).isEmpty
+                            ? null
+                            : Padding(
+                                padding: const EdgeInsets.only(
+                                  left: 12,
+                                  top: 4,
+                                ),
+                                child: Text(
+                                  _hint(key),
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                              ),
+                      ),
               ),
           const SizedBox(height: 8),
-          SizedBox(
-            height: 48,
-            child: FilledButton.icon(
-              onPressed: _loading || endpoint.isUpload ? null : _call,
-              icon: _loading
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.play_arrow),
-              label: Text(_loading ? '请求中…' : '调用接口'),
-            ),
+          GlassActionButton(
+            icon: Icons.play_arrow,
+            busy: _loading,
+            label: _loading ? '请求中…' : '调用接口',
+            onTap: endpoint.isWrite && !endpoint.isUpload
+                ? _confirmWrite
+                : _call,
+            enabled: !_loading && !endpoint.isUpload,
+            style: GlassButtonStyle.prominent,
+            width: double.infinity,
+            height: 52,
+            borderRadius: 14,
           ),
           if (endpoint.isWrite && !endpoint.isUpload)
             Padding(
-              padding: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.only(top: 8),
               child: Text(
                 'POST 请求会先弹出确认框；多数只读查询也使用 POST。',
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -286,12 +296,10 @@ class _EndpointPageState extends State<EndpointPage> {
               onColor: scheme.onErrorContainer,
             ),
           if (_response != null) ...<Widget>[
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: ok ? scheme.primaryContainer : scheme.errorContainer,
-                borderRadius: BorderRadius.circular(12),
-              ),
+            GlassContainer.card(
+              surfaceStyle: GlassSurfaceStyle.solid,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              color: ok ? scheme.primaryContainer : scheme.errorContainer,
               child: Row(
                 children: <Widget>[
                   Icon(
@@ -311,9 +319,11 @@ class _EndpointPageState extends State<EndpointPage> {
                       ),
                     ),
                   ),
-                  IconButton(
-                    tooltip: '复制响应',
-                    icon: const Icon(Icons.copy, size: 18),
+                  GlassIconButton(
+                    size: 34,
+                    iconSize: 18,
+                    semanticLabel: '复制响应',
+                    icon: const Icon(Icons.copy),
                     onPressed: () => copyText(context, prettyJson(_response)),
                   ),
                 ],
@@ -397,13 +407,10 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
+    return GlassContainer.card(
+      surfaceStyle: GlassSurfaceStyle.solid,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(10),
-      ),
+      color: color,
       child: Text(text, style: TextStyle(color: onColor)),
     );
   }

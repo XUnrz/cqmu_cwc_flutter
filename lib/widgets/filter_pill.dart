@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
-/// 紧凑的胶囊筛选按钮（模块筛选等），避免 Chip 在窄屏上的标签截断。
+/// 紧凑的胶囊筛选按钮（模块筛选等），用玻璃 chip 呈现选中态。
 class FilterPill extends StatelessWidget {
   const FilterPill({
     super.key,
@@ -16,30 +17,17 @@ class FilterPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: selected ? scheme.secondaryContainer : Colors.transparent,
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? scheme.secondaryContainer : scheme.outlineVariant,
-        ),
+    return GlassChip(
+      label: label,
+      selected: selected,
+      onTap: onTap,
+      surfaceStyle: GlassSurfaceStyle.solid,
+      selectedColor: scheme.primary,
+      labelStyle: TextStyle(
+        fontSize: 13,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
       ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-              color: selected
-                  ? scheme.onSecondaryContainer
-                  : scheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
     );
   }
 }

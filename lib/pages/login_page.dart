@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../services/app_state.dart';
 import '../services/cwc_client.dart';
 import '../services/session_store.dart';
+import '../theme/glass_background.dart';
+import '../widgets/glass_action_button.dart';
 
 /// 账号密码登录：学号 + AES 加密密码 + 微信 OpenID（可选短信验证码）。
 class LoginPage extends StatefulWidget {
@@ -23,7 +26,6 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _loginCode = TextEditingController();
   final FocusNode _codeFocus = FocusNode();
 
-  bool _obscure = true;
   bool _submitting = false;
   bool _sending = false;
   bool _autoSent = false;
@@ -146,13 +148,19 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    return Scaffold(
+    final String codeLabel = _sending
+        ? '发送中…'
+        : _cooldown > 0
+        ? '${_cooldown}s 后重发'
+        : '获取验证码';
+    return GlassScaffold(
+      background: const GlassBackground(),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+              padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
               children: <Widget>[
                 Icon(Icons.credit_card, size: 56, color: scheme.primary),
                 const SizedBox(height: 12),
@@ -171,97 +179,91 @@ class _LoginPageState extends State<LoginPage> {
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 28),
-                TextField(
-                  key: const Key('login-userno'),
-                  controller: _userNo,
-                  decoration: const InputDecoration(
-                    labelText: '学号 / 工号',
-                    prefixIcon: Icon(Icons.badge_outlined),
-                    border: OutlineInputBorder(),
-                  ),
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const Key('login-password'),
-                  controller: _password,
-                  obscureText: _obscure,
-                  decoration: InputDecoration(
-                    labelText: '密码',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    border: const OutlineInputBorder(),
-                    suffixIcon: IconButton(
-                      tooltip: _obscure ? '显示密码' : '隐藏密码',
-                      icon: Icon(
-                        _obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
+                const SizedBox(height: 24),
+                GlassContainer.card(
+                  surfaceStyle: GlassSurfaceStyle.solid,
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      GlassTextField(
+                        key: const Key('login-userno'),
+                        controller: _userNo,
+                        placeholder: '学号 / 工号',
+                        prefixIcon: const Icon(Icons.badge_outlined),
+                        surfaceStyle: GlassSurfaceStyle.solid,
+                        textInputAction: TextInputAction.next,
                       ),
-                      onPressed: () => setState(() => _obscure = !_obscure),
-                    ),
-                  ),
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const Key('login-openid'),
-                  controller: _openId,
-                  decoration: const InputDecoration(
-                    labelText: '微信 OpenID',
-                    prefixIcon: Icon(Icons.chat_bubble_outline),
-                    helperText: '微信授权或已绑定账号的 openId，未绑定用户需填写',
-                    border: OutlineInputBorder(),
-                  ),
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Expanded(
-                      child: TextField(
-                        key: const Key('login-logincode'),
-                        controller: _loginCode,
-                        focusNode: _codeFocus,
-                        decoration: const InputDecoration(
-                          labelText: '短信验证码',
-                          prefixIcon: Icon(Icons.sms_outlined),
-                          border: OutlineInputBorder(),
-                        ),
-                        textInputAction: TextInputAction.done,
-                        onSubmitted: (_) => _submitting ? null : _login(),
+                      const SizedBox(height: 12),
+                      GlassPasswordField(
+                        key: const Key('login-password'),
+                        controller: _password,
+                        placeholder: '密码',
+                        surfaceStyle: GlassSurfaceStyle.solid,
+                        textInputAction: TextInputAction.next,
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      height: 56,
-                      child: OutlinedButton(
-                        key: const Key('login-send-code'),
-                        onPressed: _sending || _cooldown > 0 ? null : _sendCode,
-                        child: Text(
-                          _sending
-                              ? '发送中…'
-                              : _cooldown > 0
-                              ? '${_cooldown}s 后重发'
-                              : '获取验证码',
+                      const SizedBox(height: 12),
+                      GlassTextField(
+                        key: const Key('login-openid'),
+                        controller: _openId,
+                        placeholder: '微信 OpenID',
+                        prefixIcon: const Icon(Icons.chat_bubble_outline),
+                        surfaceStyle: GlassSurfaceStyle.solid,
+                        textInputAction: TextInputAction.next,
+                        bottom: const Padding(
+                          padding: EdgeInsets.only(left: 12, top: 4),
+                          child: Text(
+                            '微信授权或已绑定账号的 openId，未绑定用户需填写',
+                            style: TextStyle(fontSize: 11),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                FilledButton.icon(
-                  key: const Key('login-submit'),
-                  onPressed: _submitting ? null : _login,
-                  icon: _submitting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.login),
-                  label: Text(_submitting ? '登录中…' : '登录'),
+                      const SizedBox(height: 12),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Expanded(
+                            child: GlassTextField(
+                              key: const Key('login-logincode'),
+                              controller: _loginCode,
+                              focusNode: _codeFocus,
+                              placeholder: '短信验证码',
+                              prefixIcon: const Icon(Icons.sms_outlined),
+                              surfaceStyle: GlassSurfaceStyle.solid,
+                              textInputAction: TextInputAction.done,
+                              onSubmitted: (_) {
+                                if (!_submitting) _login();
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          GlassActionButton(
+                            key: const Key('login-send-code'),
+                            icon: Icons.send_outlined,
+                            label: codeLabel,
+                            onTap: () => _sendCode(),
+                            enabled: !(_sending || _cooldown > 0),
+                            style: GlassButtonStyle.transparent,
+                            height: 48,
+                            fontSize: 13,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      GlassActionButton(
+                        key: const Key('login-submit'),
+                        icon: Icons.login,
+                        busy: _submitting,
+                        label: _submitting ? '登录中…' : '登录',
+                        onTap: _login,
+                        enabled: !_submitting,
+                        style: GlassButtonStyle.prominent,
+                        width: double.infinity,
+                        height: 52,
+                        borderRadius: 14,
+                      ),
+                    ],
+                  ),
                 ),
                 if (_info != null) ...<Widget>[
                   const SizedBox(height: 16),
@@ -305,13 +307,10 @@ class _Message extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
+    return GlassContainer.card(
+      surfaceStyle: GlassSurfaceStyle.solid,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: isError ? scheme.errorContainer : scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(10),
-      ),
+      color: isError ? scheme.errorContainer : scheme.secondaryContainer,
       child: Text(
         text,
         style: TextStyle(

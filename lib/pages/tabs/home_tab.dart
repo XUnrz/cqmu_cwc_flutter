@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../data/catalog_index.dart';
 import '../../services/app_state.dart';
 import '../../services/cwc_client.dart';
 import '../../utils/format.dart';
 import '../../widgets/filter_pill.dart';
+import '../../widgets/glass_action_button.dart';
 import '../data_calls_page.dart';
 import '../payment_code_page.dart';
 
@@ -117,12 +119,19 @@ class _HomeTabState extends State<HomeTab> {
             children: <Widget>[
               Text('常用功能', style: theme.textTheme.titleMedium),
               const Spacer(),
-              TextButton(
-                onPressed: () => widget.onOpenCatalog(),
-                child: const Text('全部接口'),
+              GlassActionButton(
+                icon: Icons.grid_view_outlined,
+                label: '全部接口',
+                onTap: () => widget.onOpenCatalog(),
+                style: GlassButtonStyle.transparent,
+                width: 108,
+                height: 36,
+                fontSize: 13,
+                textColor: scheme.primary,
               ),
             ],
           ),
+          const SizedBox(height: 8),
           LayoutBuilder(
             builder: (BuildContext context, BoxConstraints constraints) {
               final int columns = (constraints.maxWidth / 96).floor().clamp(
@@ -133,8 +142,8 @@ class _HomeTabState extends State<HomeTab> {
                 crossAxisCount: columns,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
                 childAspectRatio: 1.1,
                 children: <Widget>[
                   for (final (IconData icon, String label, String path)
@@ -185,16 +194,13 @@ class _ProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     final String name = app.current.userName.isEmpty
         ? '已登录用户'
         : app.current.userName;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(20),
-      ),
+    return GlassContainer.card(
+      surfaceStyle: GlassSurfaceStyle.solid,
+      color: scheme.primaryContainer,
       child: Row(
         children: <Widget>[
           CircleAvatar(
@@ -260,12 +266,10 @@ class _BalanceCard extends StatelessWidget {
     final Map<String, dynamic>? data = ecard;
     final Object? rawStatus = data?['eaccountStatus'];
     final String status = rawStatus is String ? rawStatus : '';
-    return Container(
+    return GlassContainer.card(
+      surfaceStyle: GlassSurfaceStyle.solid,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(20),
-      ),
+      color: scheme.surfaceContainerHigh,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -276,16 +280,20 @@ class _BalanceCard extends StatelessWidget {
               Text('电子卡余额', style: theme.textTheme.titleSmall),
               const Spacer(),
               if (loading)
-                const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                const GlassProgressIndicator.circular(
+                  size: 16,
+                  strokeWidth: 2,
                 )
               else if (error != null)
-                TextButton.icon(
-                  onPressed: onRetry,
-                  icon: const Icon(Icons.refresh, size: 16),
-                  label: const Text('重试'),
+                GlassActionButton(
+                  icon: Icons.refresh,
+                  label: '重试',
+                  onTap: onRetry,
+                  style: GlassButtonStyle.transparent,
+                  width: 84,
+                  height: 32,
+                  fontSize: 13,
+                  textColor: scheme.primary,
                 ),
             ],
           ),
@@ -360,25 +368,26 @@ class _QuickTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Icon(icon, color: scheme.primary),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12),
-            ),
-          ],
+    return GlassContainer.card(
+      surfaceStyle: GlassSurfaceStyle.solid,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      color: scheme.surfaceContainerHigh,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(icon, color: scheme.primary),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12),
+              ),
+            ],
+          ),
         ),
       ),
     );

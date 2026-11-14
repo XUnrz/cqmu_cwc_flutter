@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'pages/home_page.dart';
 import 'pages/login_page.dart';
 import 'services/app_state.dart';
+import 'theme/glass_background.dart';
 
 /// 应用根组件：恢复本地会话后决定进入登录页还是主界面。
 class CwcApp extends StatefulWidget {
@@ -59,19 +61,19 @@ class _CwcAppState extends State<CwcApp> {
   }
 
   ThemeData _theme(Brightness brightness) {
+    final ColorScheme scheme = ColorScheme.fromSeed(
+      seedColor: _app.accent.seed,
+      brightness: brightness,
+    );
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: _app.accent.seed,
-        brightness: brightness,
-      ),
-      inputDecorationTheme: const InputDecorationTheme(
-        isDense: true,
-      ),
-      listTileTheme: const ListTileThemeData(
-        dense: true,
-      ),
+      colorScheme: scheme,
+      // 页面统一由 GlassScaffold 提供背景，Material 层保持透明避免叠色。
+      scaffoldBackgroundColor: Colors.transparent,
+      dialogTheme: const DialogThemeData(backgroundColor: Colors.transparent),
+      inputDecorationTheme: const InputDecorationTheme(isDense: true),
+      listTileTheme: const ListTileThemeData(dense: true),
     );
   }
 }
@@ -81,14 +83,15 @@ class _SplashPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return GlassScaffold(
+      background: const GlassBackground(),
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(Icons.credit_card, size: 56),
-            SizedBox(height: 16),
-            CircularProgressIndicator(),
+            Icon(Icons.credit_card, size: 56, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(height: 16),
+            const GlassProgressIndicator.circular(),
           ],
         ),
       ),

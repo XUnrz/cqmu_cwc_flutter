@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../utils/format.dart';
 
@@ -33,6 +34,13 @@ class OutputLogController extends ChangeNotifier {
   }
 }
 
+/// 复制文本并用玻璃 toast 反馈。
+Future<void> copyText(BuildContext context, String text) async {
+  await Clipboard.setData(ClipboardData(text: text));
+  if (!context.mounted) return;
+  GlassToast.show(context, message: '已复制到剪贴板', type: GlassToastType.info);
+}
+
 /// 响应输出面板：最近若干条请求，支持清空与复制。
 class OutputLog extends StatefulWidget {
   const OutputLog({super.key, required this.controller});
@@ -46,62 +54,56 @@ class OutputLog extends StatefulWidget {
 class _OutputLogState extends State<OutputLog> {
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border.all(color: scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Container(
-              padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-              color: scheme.surfaceContainerHigh,
-              child: Row(
-                children: <Widget>[
-                  Text(
-                    '响应输出',
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: '清空',
-                    icon: const Icon(Icons.delete_outline, size: 20),
-                    onPressed: widget.controller.clear,
-                  ),
-                ],
-              ),
+    final ThemeData theme = Theme.of(context);
+    return GlassContainer.card(
+      surfaceStyle: GlassSurfaceStyle.solid,
+      padding: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+            child: Row(
+              children: <Widget>[
+                Text('响应输出', style: theme.textTheme.labelLarge),
+                const Spacer(),
+                GlassIconButton(
+                  size: 32,
+                  iconSize: 18,
+                  semanticLabel: '清空',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: widget.controller.clear,
+                ),
+              ],
             ),
-            Expanded(
-              child: ListenableBuilder(
-                listenable: widget.controller,
-                builder: (BuildContext context, _) {
-                  if (widget.controller.isEmpty) {
-                    return Center(
-                      child: Text(
-                        '（暂无输出）',
-                        style: TextStyle(color: scheme.outline),
+          ),
+          const GlassDivider(),
+          Expanded(
+            child: ListenableBuilder(
+              listenable: widget.controller,
+              builder: (BuildContext context, _) {
+                if (widget.controller.isEmpty) {
+                  return Center(
+                    child: Text(
+                      '（暂无输出）',
+                      style: TextStyle(
+                        color: theme.colorScheme.outline,
                       ),
-                    );
-                  }
-                  final List<OutputEntry> entries = widget.controller.entries;
-                  return ListView.builder(
-                    padding: const EdgeInsets.all(8),
-                    itemCount: entries.length,
-                    itemBuilder: (BuildContext context, int i) {
-                      final OutputEntry entry = entries[i];
-                      return _OutputCard(entry: entry);
-                    },
+                    ),
                   );
-                },
-              ),
+                }
+                final List<OutputEntry> entries = widget.controller.entries;
+                return ListView.builder(
+                  padding: const EdgeInsets.all(10),
+                  itemCount: entries.length,
+                  itemBuilder: (BuildContext context, int i) =>
+                      _OutputCard(entry: entries[i]),
+                );
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -116,59 +118,58 @@ class _OutputCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final Color accent = entry.isError ? scheme.error : scheme.primary;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: GlassContainer.card(
+        surfaceStyle: GlassSurfaceStyle.solid,
+        padding: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
         color: scheme.surfaceContainerLowest,
-        border: Border(left: BorderSide(color: accent, width: 3)),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-            color: scheme.surfaceContainerHigh,
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    entry.header,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: entry.isError ? scheme.error : scheme.onSurfaceVariant,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh,
+                border: Border(left: BorderSide(color: accent, width: 3)),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      entry.header,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: entry.isError
+                            ? scheme.error
+                            : scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  tooltip: '复制',
-                  icon: const Icon(Icons.copy, size: 16),
-                  onPressed: () => copyText(context, entry.body),
-                ),
-              ],
+                  GlassIconButton(
+                    size: 30,
+                    iconSize: 15,
+                    semanticLabel: '复制',
+                    icon: const Icon(Icons.copy),
+                    onPressed: () => copyText(context, entry.body),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: SelectableText(
-              entry.body,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: SelectableText(
+                entry.body,
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
-}
-
-Future<void> copyText(BuildContext context, String text) async {
-  await Clipboard.setData(ClipboardData(text: text));
-  if (!context.mounted) return;
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(const SnackBar(content: Text('已复制到剪贴板')));
 }
 
 /// 美化 JSON 的只读卡片。
@@ -188,37 +189,38 @@ class JsonBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final String text = data is String ? '$data' : prettyJson(data);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        border: Border.all(color: scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            color: isError
-                ? scheme.errorContainer.withValues(alpha: 0.4)
-                : scheme.surfaceContainerHigh,
-            child: Text(
-              title,
-              style: TextStyle(
-                fontSize: 12,
-                color: isError ? scheme.error : scheme.onSurfaceVariant,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: GlassContainer.card(
+        surfaceStyle: GlassSurfaceStyle.solid,
+        padding: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        color: isError
+            ? scheme.errorContainer.withValues(alpha: 0.4)
+            : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: isError ? scheme.error : scheme.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(10),
-            child: SelectableText(
-              text,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            const GlassDivider(),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: SelectableText(
+                text,
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 http.Response _ok(Object? data) => http.Response(
   jsonEncode(<String, Object?>{
@@ -60,14 +61,14 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: HomePage(app: app)));
     await _pumpAsync(tester);
 
-    expect(find.text('水控'), findsOneWidget);
+    expect(find.text('水控'), findsWidgets);
     expect(calls, isNot(contains('/water/getEmployeeRoom')));
 
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationBar),
+        of: find.byType(GlassTabBar),
         matching: find.text('水控'),
-      ),
+      ).first,
     );
     await _pumpAsync(tester);
 
@@ -113,9 +114,9 @@ void main() {
     await _pumpAsync(tester);
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationBar),
+        of: find.byType(GlassTabBar),
         matching: find.text('水控'),
-      ),
+      ).first,
     );
     await _pumpAsync(tester);
 
@@ -199,9 +200,9 @@ void main() {
     await _pumpAsync(tester);
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationBar),
+        of: find.byType(GlassTabBar),
         matching: find.text('水控'),
-      ),
+      ).first,
     );
     await _pumpAsync(tester);
 
@@ -259,9 +260,9 @@ void main() {
     await _pumpAsync(tester);
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationBar),
+        of: find.byType(GlassTabBar),
         matching: find.text('水控'),
-      ),
+      ).first,
     );
     await _pumpAsync(tester);
 

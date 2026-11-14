@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../data/catalog_index.dart';
 import '../models/api_endpoint.dart';
 import '../services/app_state.dart';
 import '../services/cwc_client.dart';
+import '../theme/glass_background.dart';
+import '../widgets/glass_action_button.dart';
 import '../utils/format.dart';
 import '../widgets/output_log.dart';
 
@@ -84,12 +87,15 @@ class _DataCallsPageState extends State<DataCallsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
+    return GlassScaffold(
+      extendBody: false,
+      background: const GlassBackground(),
+      appBar: GlassAppBar(
+        leading: const GlassBackButton(),
         title: Text(widget.title),
         actions: <Widget>[
-          IconButton(
-            tooltip: '重新调用',
+          GlassIconButton(
+            semanticLabel: '重新调用',
             onPressed: _loading
                 ? null
                 : () {
@@ -102,10 +108,10 @@ class _DataCallsPageState extends State<DataCallsPage> {
       ),
       body: Column(
         children: <Widget>[
-          if (_loading) const LinearProgressIndicator(minHeight: 2),
+          if (_loading) const GlassProgressIndicator.linear(height: 2),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(12),
               child: OutputLog(controller: _log),
             ),
           ),

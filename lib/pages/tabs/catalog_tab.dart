@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../data/api_catalog.dart';
 import '../../data/catalog_index.dart';
@@ -96,31 +97,18 @@ class _CatalogTabState extends State<CatalogTab> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-          child: TextField(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+          child: GlassSearchBar(
             key: const Key('catalog-keyword'),
             controller: _keyword,
-            decoration: InputDecoration(
-              hintText: '搜索路径 / 用途 / 参数名',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _keyword.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: '清空',
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _keyword.clear();
-                        _search();
-                      },
-                    ),
-              border: const OutlineInputBorder(),
-            ),
+            placeholder: '搜索路径 / 用途 / 参数名',
+            surfaceStyle: GlassSurfaceStyle.solid,
             onChanged: (_) => _search(),
           ),
         ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: <Widget>[
               FilterPill(
@@ -141,7 +129,7 @@ class _CatalogTabState extends State<CatalogTab> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 14, 2),
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 4),
           child: Text(
             _module == null
                 ? '共 ${apiCatalog.length} 个接口 · 匹配 ${_hits.length} 个'
@@ -157,38 +145,55 @@ class _CatalogTabState extends State<CatalogTab> {
                     style: TextStyle(color: scheme.outline),
                   ),
                 )
-              : ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  itemCount: _hits.length,
-                  itemBuilder: (BuildContext context, int i) {
-                    final ApiEndpoint endpoint = _hits[i];
-                    return ListTile(
-                      onTap: () => _open(endpoint),
-                      leading: _MethodBadge(method: endpoint.method),
-                      title: Text(
-                        endpoint.path,
-                        style: const TextStyle(
-                          fontFamily: 'monospace',
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '${endpoint.module} · ${endpoint.description}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          if (endpoint.requireToken)
-                            Icon(Icons.lock_outline, size: 16, color: scheme.outline),
-                          const SizedBox(width: 4),
-                          Icon(Icons.chevron_right, color: scheme.outline),
-                        ],
-                      ),
-                    );
-                  },
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: GlassContainer.card(
+                    surfaceStyle: GlassSurfaceStyle.solid,
+                    padding: EdgeInsets.zero,
+                    clipBehavior: Clip.antiAlias,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      itemCount: _hits.length,
+                      separatorBuilder: (BuildContext context, int i) =>
+                          const GlassDivider(indent: 16),
+                      itemBuilder: (BuildContext context, int i) {
+                        final ApiEndpoint endpoint = _hits[i];
+                        return GlassListTile(
+                          onTap: () => _open(endpoint),
+                          leading: _MethodBadge(method: endpoint.method),
+                          title: Text(
+                            endpoint.path,
+                            style: const TextStyle(
+                              fontFamily: 'monospace',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: Text(
+                            '${endpoint.module} · ${endpoint.description}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              if (endpoint.requireToken)
+                                Icon(
+                                  Icons.lock_outline,
+                                  size: 16,
+                                  color: scheme.outline,
+                                ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.chevron_right,
+                                color: scheme.outline,
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ),
         ),
       ],

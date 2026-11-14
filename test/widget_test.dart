@@ -18,7 +18,7 @@ void main() {
     expect(find.byKey(const Key('login-userno')), findsOneWidget);
     expect(find.byKey(const Key('login-password')), findsOneWidget);
     expect(find.byKey(const Key('login-openid')), findsOneWidget);
-    expect(find.byType(TextField), findsNWidgets(4));
+    expect(find.byType(EditableText), findsNWidgets(4));
     expect(find.text('登录'), findsOneWidget);
   });
 
