@@ -8,6 +8,7 @@ import '../services/cwc_client.dart';
 import '../theme/glass_background.dart';
 import '../utils/format.dart';
 import '../widgets/glass_action_button.dart';
+import '../widgets/glass_panel.dart';
 import '../widgets/qr_view.dart';
 
 /// 付款码（被扫）：本人出示二维码，由收费设备扫描完成扣款。
@@ -117,7 +118,6 @@ class _PaymentCodePageState extends State<PaymentCodePage> {
         controller: _password,
         placeholder: '登录密码',
         autofocus: true,
-        surfaceStyle: GlassSurfaceStyle.solid,
         onSubmitted: (String value) {
           if (value.trim().isNotEmpty) Navigator.of(context).pop(value.trim());
         },
@@ -285,10 +285,9 @@ class _PaymentCodePageState extends State<PaymentCodePage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: <Widget>[
-            GlassContainer.card(
-              surfaceStyle: GlassSurfaceStyle.solid,
+            GlassPanel(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-              color: scheme.surfaceContainerHigh,
+              radius: 24,
               child: Column(
                 children: <Widget>[
                   Row(
@@ -372,13 +371,13 @@ class _PaymentCodePageState extends State<PaymentCodePage> {
             Text(
               '二维码约 60 秒自动刷新，请将二维码对准扫码设备。',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(color: scheme.outline),
+              style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 6),
             Text(
               '仅限本人使用，请勿截图或转发。',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(color: scheme.outline),
+              style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ],
         ),

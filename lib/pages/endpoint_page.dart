@@ -7,6 +7,7 @@ import '../services/cwc_client.dart';
 import '../theme/glass_background.dart';
 import '../utils/format.dart';
 import '../widgets/glass_action_button.dart';
+import '../widgets/glass_panel.dart';
 import '../widgets/output_log.dart';
 
 /// 单个接口的调用页：参数表单 + 结果 JSON。
@@ -145,10 +146,8 @@ class _EndpointPageState extends State<EndpointPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: <Widget>[
-          GlassContainer.card(
-            surfaceStyle: GlassSurfaceStyle.solid,
+          GlassPanel(
             padding: const EdgeInsets.all(16),
-            color: scheme.surfaceContainerHigh,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -183,11 +182,11 @@ class _EndpointPageState extends State<EndpointPage> {
                       text: endpoint.requireToken ? '需要 accessToken' : '公开接口',
                       color: endpoint.requireToken
                           ? scheme.primary
-                          : scheme.outline,
+                          : scheme.onSurfaceVariant,
                     ),
                     _Badge(
                       text: '${endpoint.params.length} 个参数',
-                      color: scheme.outline,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ],
                 ),
@@ -198,8 +197,7 @@ class _EndpointPageState extends State<EndpointPage> {
             const SizedBox(height: 12),
             _Banner(
               text: '该接口为 multipart 文件上传，客户端暂不提供调用。',
-              color: scheme.tertiaryContainer,
-              onColor: scheme.onTertiaryContainer,
+              accent: scheme.tertiary,
             ),
           ],
           const SizedBox(height: 18),
@@ -226,7 +224,7 @@ class _EndpointPageState extends State<EndpointPage> {
               child: Text(
                 '该接口无固定参数（可能由后端根据 token / 路径识别）。',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.outline,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
             )
@@ -239,13 +237,11 @@ class _EndpointPageState extends State<EndpointPage> {
                         controller: _controllers[key],
                         placeholder: key,
                         enabled: !_loading,
-                        surfaceStyle: GlassSurfaceStyle.solid,
                       )
                     : GlassTextField(
                         controller: _controllers[key],
                         placeholder: key,
                         enabled: !_loading,
-                        surfaceStyle: GlassSurfaceStyle.solid,
                         textStyle: const TextStyle(
                           fontFamily: 'monospace',
                           fontSize: 13,
@@ -259,7 +255,10 @@ class _EndpointPageState extends State<EndpointPage> {
                                 ),
                                 child: Text(
                                   _hint(key),
-                                  style: const TextStyle(fontSize: 11),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
                       ),
@@ -284,39 +283,26 @@ class _EndpointPageState extends State<EndpointPage> {
               child: Text(
                 'POST 请求会先弹出确认框；多数只读查询也使用 POST。',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.outline,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
             ),
           const SizedBox(height: 20),
-          if (_error != null)
-            _Banner(
-              text: _error!,
-              color: scheme.errorContainer,
-              onColor: scheme.onErrorContainer,
-            ),
+          if (_error != null) _Banner(text: _error!, accent: scheme.error),
           if (_response != null) ...<Widget>[
-            GlassContainer.card(
-              surfaceStyle: GlassSurfaceStyle.solid,
+            GlassPanel(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              color: ok ? scheme.primaryContainer : scheme.errorContainer,
+              tint: ok ? scheme.primary : scheme.error,
               child: Row(
                 children: <Widget>[
                   Icon(
                     ok ? Icons.check_circle_outline : Icons.error_outline,
-                    color: ok
-                        ? scheme.onPrimaryContainer
-                        : scheme.onErrorContainer,
+                    color: ok ? scheme.primary : scheme.error,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       '${_response!['status']} · ${messageOf(_response!).isEmpty ? '无 message' : messageOf(_response!)}',
-                      style: TextStyle(
-                        color: ok
-                            ? scheme.onPrimaryContainer
-                            : scheme.onErrorContainer,
-                      ),
                     ),
                   ),
                   GlassIconButton(
@@ -395,23 +381,24 @@ class _Badge extends StatelessWidget {
 }
 
 class _Banner extends StatelessWidget {
-  const _Banner({
-    required this.text,
-    required this.color,
-    required this.onColor,
-  });
+  const _Banner({required this.text, required this.accent});
 
   final String text;
-  final Color color;
-  final Color onColor;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    return GlassContainer.card(
-      surfaceStyle: GlassSurfaceStyle.solid,
+    return GlassPanel(
       padding: const EdgeInsets.all(12),
-      color: color,
-      child: Text(text, style: TextStyle(color: onColor)),
+      radius: 16,
+      tint: accent,
+      child: Row(
+        children: <Widget>[
+          Icon(Icons.info_outline, size: 18, color: accent),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 13))),
+        ],
+      ),
     );
   }
 }

@@ -42,6 +42,18 @@ class MyTab extends StatelessWidget {
     if (ok == true) await app.signOut();
   }
 
+  static Widget _header(BuildContext context, String text) {
+    final ThemeData theme = Theme.of(context);
+    return Text(
+      text,
+      style: theme.textTheme.labelLarge?.copyWith(
+        color: theme.colorScheme.primary,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.3,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -54,8 +66,8 @@ class MyTab extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 24),
       children: <Widget>[
         GlassGroupedSection(
-          surfaceStyle: GlassSurfaceStyle.solid,
-          header: const Text('当前会话'),
+          surfaceStyle: GlassSurfaceStyle.glass,
+          header: _header(context, '当前会话'),
           children: <Widget>[
             _InfoRow(label: '姓名', value: app.current.userName),
             _InfoRow(label: '学号 / 工号', value: app.current.userNo),
@@ -71,8 +83,8 @@ class MyTab extends StatelessWidget {
           ],
         ),
         GlassGroupedSection(
-          surfaceStyle: GlassSurfaceStyle.solid,
-          header: const Text('外观'),
+          surfaceStyle: GlassSurfaceStyle.glass,
+          header: _header(context, '外观'),
           children: <Widget>[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -98,8 +110,8 @@ class MyTab extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
+                    spacing: 9,
+                    runSpacing: 10,
                     children: <Widget>[
                       for (final AccentTheme accent in AccentTheme.values)
                         _AccentDot(
@@ -115,8 +127,8 @@ class MyTab extends StatelessWidget {
           ],
         ),
         GlassGroupedSection(
-          surfaceStyle: GlassSurfaceStyle.solid,
-          header: const Text('接口信息'),
+          surfaceStyle: GlassSurfaceStyle.glass,
+          header: _header(context, '接口信息'),
           children: <Widget>[
             _InfoRow(label: '接口地址', value: cwcBaseUrl),
             _InfoRow(label: '接口总数', value: '${apiCatalog.length} 个'),
@@ -129,8 +141,8 @@ class MyTab extends StatelessWidget {
           ],
         ),
         GlassGroupedSection(
-          surfaceStyle: GlassSurfaceStyle.solid,
-          header: const Text('说明'),
+          surfaceStyle: GlassSurfaceStyle.glass,
+          header: _header(context, '说明'),
           children: <Widget>[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -185,17 +197,12 @@ class _AccentDot extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Tooltip(
       message: accent.label,
-      child: GlassContainer(
-        useOwnLayer: true,
+      child: SizedBox(
         width: 46,
         height: 46,
-        padding: const EdgeInsets.all(4),
-        shape: const LiquidOval(),
         child: Material(
           color: Colors.transparent,
-          shape: const CircleBorder(
-            side: BorderSide(color: Colors.white24, width: 1),
-          ),
+          shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,

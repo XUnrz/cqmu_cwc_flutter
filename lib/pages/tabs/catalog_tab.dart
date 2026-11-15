@@ -6,6 +6,7 @@ import '../../data/catalog_index.dart';
 import '../../models/api_endpoint.dart';
 import '../../services/app_state.dart';
 import '../../widgets/filter_pill.dart';
+import '../../widgets/glass_panel.dart';
 import '../endpoint_page.dart';
 
 /// 接口目录：搜索 + 模块筛选 + 进入调用页。
@@ -102,7 +103,6 @@ class _CatalogTabState extends State<CatalogTab> {
             key: const Key('catalog-keyword'),
             controller: _keyword,
             placeholder: '搜索路径 / 用途 / 参数名',
-            surfaceStyle: GlassSurfaceStyle.solid,
             onChanged: (_) => _search(),
           ),
         ),
@@ -134,7 +134,7 @@ class _CatalogTabState extends State<CatalogTab> {
             _module == null
                 ? '共 ${apiCatalog.length} 个接口 · 匹配 ${_hits.length} 个'
                 : '$_module · 匹配 ${_hits.length} 个',
-            style: theme.textTheme.labelMedium?.copyWith(color: scheme.outline),
+            style: theme.textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ),
         Expanded(
@@ -142,14 +142,14 @@ class _CatalogTabState extends State<CatalogTab> {
               ? Center(
                   child: Text(
                     '没有匹配的接口',
-                    style: TextStyle(color: scheme.outline),
+                    style: TextStyle(color: scheme.onSurfaceVariant),
                   ),
                 )
               : Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: GlassContainer.card(
-                    surfaceStyle: GlassSurfaceStyle.solid,
+                  child: GlassPanel(
                     padding: EdgeInsets.zero,
+                    radius: 22,
                     clipBehavior: Clip.antiAlias,
                     child: ListView.separated(
                       padding: const EdgeInsets.only(bottom: 16),
@@ -213,17 +213,19 @@ class _MethodBadge extends StatelessWidget {
     final Color color = get ? scheme.primary : scheme.tertiary;
     return Container(
       width: 48,
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
+        color: color.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Text(
         method,
         textAlign: TextAlign.center,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 10,
           fontWeight: FontWeight.bold,
+          letterSpacing: 0.2,
           color: color,
         ),
       ),

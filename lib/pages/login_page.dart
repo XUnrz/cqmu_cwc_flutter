@@ -8,6 +8,7 @@ import '../services/cwc_client.dart';
 import '../services/session_store.dart';
 import '../theme/glass_background.dart';
 import '../widgets/glass_action_button.dart';
+import '../widgets/glass_panel.dart';
 
 /// 账号密码登录：学号 + AES 加密密码 + 微信 OpenID（可选短信验证码）。
 class LoginPage extends StatefulWidget {
@@ -162,8 +163,26 @@ class _LoginPageState extends State<LoginPage> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
               children: <Widget>[
-                Icon(Icons.credit_card, size: 56, color: scheme.primary),
-                const SizedBox(height: 12),
+                Center(
+                  child: GlassContainer(
+                    width: 84,
+                    height: 84,
+                    shape: const LiquidOval(),
+                    useOwnLayer: true,
+                    settings: LiquidGlassSettings(
+                      thickness: 30,
+                      blur: 10,
+                      lightIntensity: 0.7,
+                      glassColor: scheme.primary.withValues(alpha: 0.25),
+                    ),
+                    child: Icon(
+                      Icons.credit_card,
+                      size: 40,
+                      color: scheme.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
                 Text(
                   '重医一卡通',
                   textAlign: TextAlign.center,
@@ -180,90 +199,87 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                GlassContainer.card(
-                  surfaceStyle: GlassSurfaceStyle.solid,
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      GlassTextField(
-                        key: const Key('login-userno'),
-                        controller: _userNo,
-                        placeholder: '学号 / 工号',
-                        prefixIcon: const Icon(Icons.badge_outlined),
-                        surfaceStyle: GlassSurfaceStyle.solid,
-                        textInputAction: TextInputAction.next,
-                      ),
-                      const SizedBox(height: 12),
-                      GlassPasswordField(
-                        key: const Key('login-password'),
-                        controller: _password,
-                        placeholder: '密码',
-                        surfaceStyle: GlassSurfaceStyle.solid,
-                        textInputAction: TextInputAction.next,
-                      ),
-                      const SizedBox(height: 12),
-                      GlassTextField(
-                        key: const Key('login-openid'),
-                        controller: _openId,
-                        placeholder: '微信 OpenID',
-                        prefixIcon: const Icon(Icons.chat_bubble_outline),
-                        surfaceStyle: GlassSurfaceStyle.solid,
-                        textInputAction: TextInputAction.next,
-                        bottom: const Padding(
-                          padding: EdgeInsets.only(left: 12, top: 4),
-                          child: Text(
-                            '微信授权或已绑定账号的 openId，未绑定用户需填写',
-                            style: TextStyle(fontSize: 11),
+                // 输入框与按钮直接落在页面环境图层上，保持各自的真实玻璃效果；
+                // 外面再套 GlassContainer 会让内部玻璃退化成不发光的实色块。
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    GlassTextField(
+                      key: const Key('login-userno'),
+                      controller: _userNo,
+                      placeholder: '学号 / 工号',
+                      prefixIcon: const Icon(Icons.badge_outlined),
+                      textInputAction: TextInputAction.next,
+                    ),
+                    const SizedBox(height: 12),
+                    GlassPasswordField(
+                      key: const Key('login-password'),
+                      controller: _password,
+                      placeholder: '密码',
+                      textInputAction: TextInputAction.next,
+                    ),
+                    const SizedBox(height: 12),
+                    GlassTextField(
+                      key: const Key('login-openid'),
+                      controller: _openId,
+                      placeholder: '微信 OpenID',
+                      prefixIcon: const Icon(Icons.chat_bubble_outline),
+                      textInputAction: TextInputAction.next,
+                      bottom: Padding(
+                        padding: const EdgeInsets.only(left: 12, top: 4),
+                        child: Text(
+                          '微信授权或已绑定账号的 openId，未绑定用户需填写',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Expanded(
-                            child: GlassTextField(
-                              key: const Key('login-logincode'),
-                              controller: _loginCode,
-                              focusNode: _codeFocus,
-                              placeholder: '短信验证码',
-                              prefixIcon: const Icon(Icons.sms_outlined),
-                              surfaceStyle: GlassSurfaceStyle.solid,
-                              textInputAction: TextInputAction.done,
-                              onSubmitted: (_) {
-                                if (!_submitting) _login();
-                              },
-                            ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Expanded(
+                          child: GlassTextField(
+                            key: const Key('login-logincode'),
+                            controller: _loginCode,
+                            focusNode: _codeFocus,
+                            placeholder: '短信验证码',
+                            prefixIcon: const Icon(Icons.sms_outlined),
+                            textInputAction: TextInputAction.done,
+                            onSubmitted: (_) {
+                              if (!_submitting) _login();
+                            },
                           ),
-                          const SizedBox(width: 8),
-                          GlassActionButton(
-                            key: const Key('login-send-code'),
-                            icon: Icons.send_outlined,
-                            label: codeLabel,
-                            onTap: () => _sendCode(),
-                            enabled: !(_sending || _cooldown > 0),
-                            style: GlassButtonStyle.transparent,
-                            height: 48,
-                            fontSize: 13,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      GlassActionButton(
-                        key: const Key('login-submit'),
-                        icon: Icons.login,
-                        busy: _submitting,
-                        label: _submitting ? '登录中…' : '登录',
-                        onTap: _login,
-                        enabled: !_submitting,
-                        style: GlassButtonStyle.prominent,
-                        width: double.infinity,
-                        height: 52,
-                        borderRadius: 14,
-                      ),
-                    ],
-                  ),
+                        ),
+                        const SizedBox(width: 8),
+                        GlassActionButton(
+                          key: const Key('login-send-code'),
+                          icon: Icons.send_outlined,
+                          label: codeLabel,
+                          onTap: () => _sendCode(),
+                          enabled: !(_sending || _cooldown > 0),
+                          style: GlassButtonStyle.filled,
+                          height: 48,
+                          fontSize: 13,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    GlassActionButton(
+                      key: const Key('login-submit'),
+                      icon: Icons.login,
+                      busy: _submitting,
+                      label: _submitting ? '登录中…' : '登录',
+                      onTap: _login,
+                      enabled: !_submitting,
+                      style: GlassButtonStyle.prominent,
+                      width: double.infinity,
+                      height: 52,
+                      borderRadius: 14,
+                    ),
+                  ],
                 ),
                 if (_info != null) ...<Widget>[
                   const SizedBox(height: 16),
@@ -278,7 +294,7 @@ class _LoginPageState extends State<LoginPage> {
                   '接口地址：$cwcBaseUrl',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.outline,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -286,7 +302,7 @@ class _LoginPageState extends State<LoginPage> {
                   'Web 端受浏览器跨域限制，建议在 Android / iOS / macOS / Windows / Linux 运行。',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.outline,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -307,17 +323,21 @@ class _Message extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    return GlassContainer.card(
-      surfaceStyle: GlassSurfaceStyle.solid,
+    final Color accent = isError ? scheme.error : scheme.primary;
+    return GlassPanel(
       padding: const EdgeInsets.all(12),
-      color: isError ? scheme.errorContainer : scheme.secondaryContainer,
-      child: Text(
-        text,
-        style: TextStyle(
-          color: isError
-              ? scheme.onErrorContainer
-              : scheme.onSecondaryContainer,
-        ),
+      radius: 16,
+      tint: accent,
+      child: Row(
+        children: <Widget>[
+          Icon(
+            isError ? Icons.error_outline : Icons.info_outline,
+            size: 18,
+            color: accent,
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text)),
+        ],
       ),
     );
   }

@@ -55,6 +55,13 @@ class _CwcAppState extends State<CwcApp> {
               : _app.isLoggedIn
                   ? HomePage(app: _app)
                   : LoginPage(app: _app),
+          // 页面用 GlassScaffold 而非 Material，路由内没有 Material 提供的
+          // DefaultTextStyle；不补这一层，未指定颜色的 Text 会落到 WidgetsApp
+          // 的红字报错样式（红字 + 黄色下划线）。
+          builder: (BuildContext context, Widget? child) => DefaultTextStyle(
+            style: Theme.of(context).textTheme.bodyMedium!,
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
     );

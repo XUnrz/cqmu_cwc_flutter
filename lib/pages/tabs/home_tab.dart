@@ -7,6 +7,7 @@ import '../../services/cwc_client.dart';
 import '../../utils/format.dart';
 import '../../widgets/filter_pill.dart';
 import '../../widgets/glass_action_button.dart';
+import '../../widgets/glass_panel.dart';
 import '../data_calls_page.dart';
 import '../payment_code_page.dart';
 
@@ -117,6 +118,8 @@ class _HomeTabState extends State<HomeTab> {
           const SizedBox(height: 20),
           Row(
             children: <Widget>[
+              Icon(Icons.grid_view_rounded, size: 18, color: scheme.primary),
+              const SizedBox(width: 6),
               Text('常用功能', style: theme.textTheme.titleMedium),
               const Spacer(),
               GlassActionButton(
@@ -160,12 +163,18 @@ class _HomeTabState extends State<HomeTab> {
             },
           ),
           const SizedBox(height: 20),
-          Text('按模块浏览', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
+          Row(
+            children: <Widget>[
+              Icon(Icons.category_outlined, size: 18, color: scheme.primary),
+              const SizedBox(width: 6),
+              Text('按模块浏览', style: theme.textTheme.titleMedium),
+            ],
+          ),
+          const SizedBox(height: 6),
           Text(
             '共 ${moduleCounts.values.fold<int>(0, (int a, int b) => a + b)} 个接口 · '
             '${moduleCounts.length} 个模块',
-            style: theme.textTheme.bodySmall?.copyWith(color: scheme.outline),
+            style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -198,9 +207,9 @@ class _ProfileCard extends StatelessWidget {
     final String name = app.current.userName.isEmpty
         ? '已登录用户'
         : app.current.userName;
-    return GlassContainer.card(
-      surfaceStyle: GlassSurfaceStyle.solid,
-      color: scheme.primaryContainer,
+    return GlassPanel(
+      tint: scheme.primary,
+      padding: const EdgeInsets.all(18),
       child: Row(
         children: <Widget>[
           CircleAvatar(
@@ -220,7 +229,6 @@ class _ProfileCard extends StatelessWidget {
                 Text(
                   name,
                   style: theme.textTheme.titleLarge?.copyWith(
-                    color: scheme.onPrimaryContainer,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -233,13 +241,17 @@ class _ProfileCard extends StatelessWidget {
                         : app.current.departmentName,
                   ].whereType<String>().join(' · '),
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onPrimaryContainer,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
           ),
-          Icon(Icons.verified_user_outlined, color: scheme.onPrimaryContainer),
+          GlassTag(
+            label: '已登录',
+            icon: Icons.verified_user_outlined,
+            color: scheme.primary,
+          ),
         ],
       ),
     );
@@ -266,10 +278,8 @@ class _BalanceCard extends StatelessWidget {
     final Map<String, dynamic>? data = ecard;
     final Object? rawStatus = data?['eaccountStatus'];
     final String status = rawStatus is String ? rawStatus : '';
-    return GlassContainer.card(
-      surfaceStyle: GlassSurfaceStyle.solid,
+    return GlassPanel(
       padding: const EdgeInsets.all(18),
-      color: scheme.surfaceContainerHigh,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -303,15 +313,16 @@ class _BalanceCard extends StatelessWidget {
           else if (data != null)
             Text(
               '¥ ${moneyText(data['eaccountValue'])}',
-              style: theme.textTheme.headlineLarge?.copyWith(
-                color: scheme.onSurface,
+              style: theme.textTheme.displaySmall?.copyWith(
+                color: scheme.primary,
                 fontWeight: FontWeight.bold,
+                letterSpacing: -0.5,
               ),
             )
           else
             Text(
               '下拉刷新余额',
-              style: TextStyle(color: scheme.outline, fontSize: 13),
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
             ),
           if (data != null) ...<Widget>[
             const SizedBox(height: 10),
@@ -321,23 +332,10 @@ class _BalanceCard extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
                 if (status.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: scheme.secondaryContainer,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      '状态 $status',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: scheme.onSecondaryContainer,
-                      ),
-                    ),
+                  GlassTag(
+                    label: '状态 $status',
+                    icon: Icons.check_circle_outline,
+                    color: scheme.secondary,
                   ),
                 Text(
                   '账户号 ${data['eaccountId'] ?? '—'}',
@@ -368,10 +366,10 @@ class _QuickTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    return GlassContainer.card(
-      surfaceStyle: GlassSurfaceStyle.solid,
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-      color: scheme.surfaceContainerHigh,
+    return GlassContainer(
+      shape: const LiquidRoundedSuperellipse(borderRadius: 18),
+      padding: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -384,6 +382,8 @@ class _QuickTile extends StatelessWidget {
               Text(
                 label,
                 textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 12),
               ),
             ],

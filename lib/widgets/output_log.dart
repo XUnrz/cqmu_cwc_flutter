@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../utils/format.dart';
+import 'glass_panel.dart';
 
 /// 单条输出记录（接口路径 + 响应体）。
 class OutputEntry {
@@ -55,9 +56,9 @@ class _OutputLogState extends State<OutputLog> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    return GlassContainer.card(
-      surfaceStyle: GlassSurfaceStyle.solid,
+    return GlassPanel(
       padding: EdgeInsets.zero,
+      radius: 20,
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -120,11 +121,12 @@ class _OutputCard extends StatelessWidget {
     final Color accent = entry.isError ? scheme.error : scheme.primary;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: GlassContainer.card(
-        surfaceStyle: GlassSurfaceStyle.solid,
-        padding: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        color: scheme.surfaceContainerLowest,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: accent.withValues(alpha: 0.18)),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -132,7 +134,10 @@ class _OutputCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
               decoration: BoxDecoration(
-                color: scheme.surfaceContainerHigh,
+                color: accent.withValues(alpha: 0.1),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(14),
+                ),
                 border: Border(left: BorderSide(color: accent, width: 3)),
               ),
               child: Row(
@@ -191,13 +196,11 @@ class JsonBlock extends StatelessWidget {
     final String text = data is String ? '$data' : prettyJson(data);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: GlassContainer.card(
-        surfaceStyle: GlassSurfaceStyle.solid,
+      child: GlassPanel(
         padding: EdgeInsets.zero,
+        radius: 18,
         clipBehavior: Clip.antiAlias,
-        color: isError
-            ? scheme.errorContainer.withValues(alpha: 0.4)
-            : null,
+        tint: isError ? scheme.error : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
