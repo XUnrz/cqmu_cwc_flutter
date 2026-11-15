@@ -194,7 +194,8 @@ class _AccentDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
     return Tooltip(
       message: accent.label,
       child: SizedBox(
@@ -209,7 +210,7 @@ class _AccentDot extends StatelessWidget {
             customBorder: const CircleBorder(),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: accent.seed,
+                color: accent.seedFor(theme.brightness),
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: selected ? scheme.onSurface : Colors.transparent,
@@ -217,7 +218,7 @@ class _AccentDot extends StatelessWidget {
                 ),
               ),
               child: selected
-                  ? const Icon(Icons.check, color: Colors.white, size: 20)
+                  ? Icon(Icons.check, color: scheme.onPrimary, size: 20)
                   : null,
             ),
           ),

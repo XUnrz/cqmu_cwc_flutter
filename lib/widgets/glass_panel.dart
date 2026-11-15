@@ -29,6 +29,7 @@ class GlassPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color? tintColor = tint;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
     return GlassContainer(
       shape: LiquidRoundedSuperellipse(borderRadius: radius),
       padding: padding,
@@ -39,7 +40,8 @@ class GlassPanel extends StatelessWidget {
       settings: tintColor == null
           ? null
           : LiquidGlassSettings(
-              glassColor: tintColor.withValues(alpha: 0.3),
+              // 主色种子本身明度低，浅色模式着色太重会压住卡片文字。
+              glassColor: tintColor.withValues(alpha: dark ? 0.24 : 0.15),
               thickness: 24,
               blur: 10,
               lightIntensity: 0.6,

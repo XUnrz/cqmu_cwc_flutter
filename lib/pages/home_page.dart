@@ -11,9 +11,10 @@ import 'tabs/water_tab.dart';
 
 /// 主界面：玻璃标签栏 + 悬浮导航层。
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.app});
+  const HomePage({super.key, required this.app, this.initialIndex = 0});
 
   final AppState app;
+  final int initialIndex;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -27,6 +28,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    _index = widget.initialIndex;
     widget.app.client.onTokenExpired = _handleTokenExpired;
   }
 
@@ -111,6 +113,11 @@ class _HomePageState extends State<HomePage> {
       bottomBar: GlassTabBar.bottom(
         selectedIndex: _index,
         onTabSelected: (int i) => setState(() => _index = i),
+        selectedIconColor: scheme.primary,
+        unselectedIconColor: scheme.onSurfaceVariant,
+        selectedLabelColor: scheme.primary,
+        unselectedLabelColor: scheme.onSurfaceVariant,
+        indicatorColor: scheme.primary.withValues(alpha: 0.12),
         extraButton: GlassTabBarExtraButton(
           label: '付款码',
           icon: const Icon(

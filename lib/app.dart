@@ -5,6 +5,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'pages/home_page.dart';
 import 'pages/login_page.dart';
 import 'services/app_state.dart';
+import 'theme/app_theme.dart';
 import 'theme/glass_background.dart';
 
 /// 应用根组件：恢复本地会话后决定进入登录页还是主界面。
@@ -40,8 +41,8 @@ class _CwcAppState extends State<CwcApp> {
         return MaterialApp(
           title: '重医一卡通',
           debugShowCheckedModeBanner: false,
-          theme: _theme(Brightness.light),
-          darkTheme: _theme(Brightness.dark),
+          theme: buildAppTheme(_app.accent, Brightness.light),
+          darkTheme: buildAppTheme(_app.accent, Brightness.dark),
           themeMode: _app.themeMode,
           locale: const Locale('zh', 'CN'),
           supportedLocales: const <Locale>[Locale('zh', 'CN'), Locale('en')],
@@ -58,29 +59,17 @@ class _CwcAppState extends State<CwcApp> {
           // 页面用 GlassScaffold 而非 Material，路由内没有 Material 提供的
           // DefaultTextStyle；不补这一层，未指定颜色的 Text 会落到 WidgetsApp
           // 的红字报错样式（红字 + 黄色下划线）。
-          builder: (BuildContext context, Widget? child) => DefaultTextStyle(
-            style: Theme.of(context).textTheme.bodyMedium!,
-            child: child ?? const SizedBox.shrink(),
-          ),
+          builder: (BuildContext context, Widget? child) {
+            final ThemeData theme = Theme.of(context);
+            return DefaultTextStyle(
+              style: theme.textTheme.bodyMedium!.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
         );
       },
-    );
-  }
-
-  ThemeData _theme(Brightness brightness) {
-    final ColorScheme scheme = ColorScheme.fromSeed(
-      seedColor: _app.accent.seed,
-      brightness: brightness,
-    );
-    return ThemeData(
-      useMaterial3: true,
-      brightness: brightness,
-      colorScheme: scheme,
-      // 页面统一由 GlassScaffold 提供背景，Material 层保持透明避免叠色。
-      scaffoldBackgroundColor: Colors.transparent,
-      dialogTheme: const DialogThemeData(backgroundColor: Colors.transparent),
-      inputDecorationTheme: const InputDecorationTheme(isDense: true),
-      listTileTheme: const ListTileThemeData(dense: true),
     );
   }
 }
