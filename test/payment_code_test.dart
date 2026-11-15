@@ -104,7 +104,7 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('payment-password')), 'secret123');
     await tester.pump();
-    await tester.tap(find.byKey(const Key('payment-password-ok')));
+    await tester.tap(find.text('确定'));
     await tester.pump();
     await _pumpAsync(tester);
 

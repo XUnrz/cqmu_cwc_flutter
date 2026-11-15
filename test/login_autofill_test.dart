@@ -45,28 +45,20 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
+    String fieldText(Key key) => tester
+        .widget<EditableText>(
+          find.descendant(
+            of: find.byKey(key),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .controller
+        .text;
+
     expect(sends, 1);
-    expect(
-      tester
-          .widget<TextField>(find.byKey(const Key('login-userno')))
-          .controller!
-          .text,
-      '2026001',
-    );
-    expect(
-      tester
-          .widget<TextField>(find.byKey(const Key('login-password')))
-          .controller!
-          .text,
-      'secret',
-    );
-    expect(
-      tester
-          .widget<TextField>(find.byKey(const Key('login-openid')))
-          .controller!
-          .text,
-      'OPENID',
-    );
+    expect(fieldText(const Key('login-userno')), '2026001');
+    expect(fieldText(const Key('login-password')), 'secret');
+    expect(fieldText(const Key('login-openid')), 'OPENID');
     expect(find.textContaining('验证码已发送至 138****0000'), findsOneWidget);
     expect(find.textContaining('后重发'), findsOneWidget);
 

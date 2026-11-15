@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:zxing2/qrcode.dart';
 
-/// 把文本内容绘制成二维码。
+/// 把文本内容绘制成二维码。二维码本身必须保持不透明白底，
+/// 因此只在外层套一个玻璃相框。
 class QrView extends StatelessWidget {
   const QrView({super.key, required this.data, this.size = 248});
 
@@ -17,22 +19,33 @@ class QrView extends StatelessWidget {
       qr = null;
     }
     final QRCode? code = qr;
-    return Container(
+    final double inner = size * 0.88;
+    return GlassContainer.card(
+      useOwnLayer: true,
       width: size,
       height: size,
       padding: EdgeInsets.all(size * 0.06),
-      color: Colors.white,
-      child: code == null || code.matrix == null
-          ? const Center(
-              child: Text(
-                '二维码生成失败',
-                style: TextStyle(color: Colors.black54, fontSize: 12),
-              ),
-            )
-          : CustomPaint(
-              painter: _QrPainter(code),
-              child: const SizedBox.expand(),
-            ),
+      shape: const LiquidRoundedSuperellipse(borderRadius: 20),
+      child: Center(
+        child: SizedBox(
+          width: inner,
+          height: inner,
+          child: Container(
+            color: Colors.white,
+            child: code == null || code.matrix == null
+                ? const Center(
+                    child: Text(
+                      '二维码生成失败',
+                      style: TextStyle(color: Colors.black54, fontSize: 12),
+                    ),
+                  )
+                : CustomPaint(
+                    painter: _QrPainter(code),
+                    child: const SizedBox.expand(),
+                  ),
+          ),
+        ),
+      ),
     );
   }
 }

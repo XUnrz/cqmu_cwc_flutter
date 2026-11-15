@@ -1,10 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../services/app_state.dart';
 import '../services/cwc_client.dart';
+import '../theme/glass_background.dart';
 import '../utils/format.dart';
+import '../widgets/glass_action_button.dart';
+import '../widgets/glass_panel.dart';
 import '../widgets/qr_view.dart';
 
 /// 付款码（被扫）：本人出示二维码，由收费设备扫描完成扣款。
@@ -19,6 +23,8 @@ class PaymentCodePage extends StatefulWidget {
 
 class _PaymentCodePageState extends State<PaymentCodePage> {
   static const int _period = 60;
+
+  final TextEditingController _password = TextEditingController();
 
   int _countdown = _period;
   String? _code;
@@ -47,6 +53,7 @@ class _PaymentCodePageState extends State<PaymentCodePage> {
   @override
   void dispose() {
     _timer?.cancel();
+    _password.dispose();
     super.dispose();
   }
 
@@ -100,11 +107,36 @@ class _PaymentCodePageState extends State<PaymentCodePage> {
     return true;
   }
 
-  Future<String?> _askPassword() {
-    return showDialog<String>(
+  Future<String?> _askPassword() async {
+    _password.clear();
+    return GlassDialog.show<String>(
       context: context,
-      barrierDismissible: false,
-      builder: (_) => const _PasswordDialog(),
+      title: '消费超限',
+      message: '请输入登录密码后继续。',
+      content: GlassPasswordField(
+        key: const Key('payment-password'),
+        controller: _password,
+        placeholder: '登录密码',
+        autofocus: true,
+        onSubmitted: (String value) {
+          if (value.trim().isNotEmpty) Navigator.of(context).pop(value.trim());
+        },
+      ),
+      actions: <GlassDialogAction>[
+        GlassDialogAction(
+          label: '取消',
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        GlassDialogAction(
+          label: '确定',
+          isPrimary: true,
+          onPressed: () {
+            final String value = _password.text.trim();
+            if (value.isEmpty) return;
+            Navigator.of(context).pop(value);
+          },
+        ),
+      ],
     );
   }
 
@@ -200,31 +232,29 @@ class _PaymentCodePageState extends State<PaymentCodePage> {
       _ => '账户余额',
     };
     try {
-      await showDialog<void>(
+      await GlassDialog.show<void>(
         context: context,
-        barrierDismissible: false,
-        builder: (BuildContext dialogContext) => AlertDialog(
-          icon: Icon(Icons.check_circle, color: Colors.green.shade600, size: 44),
-          title: const Text('支付成功'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              _PaidRow(label: '支付金额', value: '¥${moneyText(data['amount'])}'),
-              _PaidRow(label: '商户', value: '${data['marketName'] ?? '—'}'),
-              _PaidRow(label: '支付时间', value: '${data['payDate'] ?? '—'}'),
-              _PaidRow(
-                label: walletLabel,
-                value: '¥${moneyText(data['accountValue'])}',
-              ),
-            ],
-          ),
-          actions: <Widget>[
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('完成'),
+        title: '支付成功',
+        maxWidth: 340,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            _PaidRow(label: '支付金额', value: '¥${moneyText(data['amount'])}'),
+            _PaidRow(label: '商户', value: '${data['marketName'] ?? '—'}'),
+            _PaidRow(label: '支付时间', value: '${data['payDate'] ?? '—'}'),
+            _PaidRow(
+              label: walletLabel,
+              value: '¥${moneyText(data['accountValue'])}',
             ),
           ],
         ),
+        actions: <GlassDialogAction>[
+          GlassDialogAction(
+            label: '完成',
+            isPrimary: true,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
       );
     } finally {
       _dialogShowing = false;
@@ -235,13 +265,17 @@ class _PaymentCodePageState extends State<PaymentCodePage> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    return Scaffold(
-      appBar: AppBar(
+    final String? code = _code;
+    return GlassScaffold(
+      extendBody: false,
+      background: const GlassBackground(),
+      appBar: GlassAppBar(
+        leading: const GlassBackButton(),
         title: const Text('付款码'),
         actions: <Widget>[
-          IconButton(
+          GlassIconButton(
             key: const Key('payment-refresh'),
-            tooltip: '刷新二维码',
+            semanticLabel: '刷新二维码',
             onPressed: _code == null || _loading ? null : _loadCode,
             icon: const Icon(Icons.refresh),
           ),
@@ -251,166 +285,103 @@ class _PaymentCodePageState extends State<PaymentCodePage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: <Widget>[
-            _buildCard(theme, scheme),
+            GlassPanel(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+              radius: 24,
+              child: Column(
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Icon(
+                        Icons.account_balance_wallet_outlined,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          widget.app.current.userName.isEmpty
+                              ? '校园一卡通'
+                              : widget.app.current.userName,
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      ),
+                      if (_loading && code != null)
+                        const GlassProgressIndicator.circular(
+                          size: 16,
+                          strokeWidth: 2,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  if (code == null && _loading)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 72),
+                      child: GlassProgressIndicator.circular(size: 32),
+                    )
+                  else if (code == null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 40),
+                      child: Column(
+                        children: <Widget>[
+                          Icon(Icons.qr_code_2, size: 48, color: scheme.outline),
+                          const SizedBox(height: 12),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Text(
+                              _error ?? '暂时无法获取付款码',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          GlassActionButton(
+                            icon: Icons.refresh,
+                            label: '重试',
+                            onTap: _bootstrap,
+                            width: 140,
+                            height: 48,
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    GestureDetector(
+                      key: const Key('payment-qr-tap'),
+                      onTap: _loading ? null : _loadCode,
+                      child: QrView(key: const Key('payment-qr'), data: code),
+                    ),
+                  if (code != null) ...<Widget>[
+                    const SizedBox(height: 16),
+                    Text(
+                      '$_countdown 秒后自动刷新',
+                      key: const Key('payment-countdown'),
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '请将二维码对准扫码设备',
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  ],
+                ],
+              ),
+            ),
             const SizedBox(height: 16),
             Text(
               '二维码约 60 秒自动刷新，请将二维码对准扫码设备。',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(color: scheme.outline),
+              style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 6),
             Text(
               '仅限本人使用，请勿截图或转发。',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(color: scheme.outline),
+              style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildCard(ThemeData theme, ColorScheme scheme) {
-    final String? code = _code;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Icon(Icons.account_balance_wallet_outlined, color: scheme.primary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  widget.app.current.userName.isEmpty
-                      ? '校园一卡通'
-                      : widget.app.current.userName,
-                  style: theme.textTheme.titleMedium,
-                ),
-              ),
-              if (_loading && code != null)
-                const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          if (code == null && _loading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 72),
-              child: CircularProgressIndicator(),
-            )
-          else if (code == null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 40),
-              child: Column(
-                children: <Widget>[
-                  Icon(Icons.qr_code_2, size: 48, color: scheme.outline),
-                  const SizedBox(height: 12),
-                  Text(
-                    _error ?? '暂时无法获取付款码',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: _bootstrap,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('重试'),
-                  ),
-                ],
-              ),
-            )
-          else
-            GestureDetector(
-              key: const Key('payment-qr-tap'),
-              onTap: _loading ? null : _loadCode,
-              child: QrView(key: const Key('payment-qr'), data: code),
-            ),
-          if (code != null) ...<Widget>[
-            const SizedBox(height: 16),
-            Text(
-              '$_countdown 秒后自动刷新',
-              key: const Key('payment-countdown'),
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '请将二维码对准扫码设备',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _PasswordDialog extends StatefulWidget {
-  const _PasswordDialog();
-
-  @override
-  State<_PasswordDialog> createState() => _PasswordDialogState();
-}
-
-class _PasswordDialogState extends State<_PasswordDialog> {
-  final TextEditingController _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final String value = _controller.text.trim();
-    if (value.isEmpty) return;
-    Navigator.of(context).pop(value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      icon: const Icon(Icons.lock_outline),
-      title: const Text('消费超限'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          const Text('请输入登录密码后继续。'),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('payment-password'),
-            controller: _controller,
-            autofocus: true,
-            obscureText: true,
-            textInputAction: TextInputAction.done,
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => _submit(),
-            decoration: const InputDecoration(
-              labelText: '登录密码',
-              border: OutlineInputBorder(),
-            ),
-          ),
-        ],
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        FilledButton(
-          key: const Key('payment-password-ok'),
-          onPressed: _controller.text.trim().isEmpty ? null : _submit,
-          child: const Text('确定'),
-        ),
-      ],
     );
   }
 }

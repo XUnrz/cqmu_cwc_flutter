@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../services/app_state.dart';
 import '../../services/cwc_client.dart';
 import '../../utils/format.dart';
+import '../../widgets/glass_action_button.dart';
+import '../../widgets/glass_panel.dart';
 import '../payment_code_page.dart';
 
 /// 首页：电子卡余额与付款码入口。
@@ -85,21 +88,28 @@ class _HomeTabState extends State<HomeTab> {
             onRetry: _loadAccount,
           ),
           const SizedBox(height: 20),
-          Text('常用功能', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
-          SizedBox(
+          Row(
+            children: <Widget>[
+              Icon(Icons.qr_code_2, size: 18, color: scheme.primary),
+              const SizedBox(width: 6),
+              Text('常用功能', style: theme.textTheme.titleMedium),
+            ],
+          ),
+          const SizedBox(height: 10),
+          GlassActionButton(
+            icon: Icons.qr_code_2,
+            label: '打开付款码',
+            onTap: _openPaymentCode,
             width: double.infinity,
-            height: 56,
-            child: FilledButton.icon(
-              onPressed: _openPaymentCode,
-              icon: const Icon(Icons.qr_code_2),
-              label: const Text('打开付款码'),
-            ),
+            height: 52,
+            borderRadius: 14,
           ),
           const SizedBox(height: 10),
           Text(
             '用水请前往底部“水控”选项卡，扫码开阀后用完后记得关阀结算。',
-            style: theme.textTheme.bodySmall?.copyWith(color: scheme.outline),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -115,16 +125,13 @@ class _ProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     final String name = app.current.userName.isEmpty
         ? '已登录用户'
         : app.current.userName;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(20),
-      ),
+    return GlassPanel(
+      tint: scheme.primary,
+      padding: const EdgeInsets.all(18),
       child: Row(
         children: <Widget>[
           CircleAvatar(
@@ -144,7 +151,6 @@ class _ProfileCard extends StatelessWidget {
                 Text(
                   name,
                   style: theme.textTheme.titleLarge?.copyWith(
-                    color: scheme.onPrimaryContainer,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -157,13 +163,17 @@ class _ProfileCard extends StatelessWidget {
                         : app.current.departmentName,
                   ].whereType<String>().join(' · '),
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onPrimaryContainer,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
           ),
-          Icon(Icons.verified_user_outlined, color: scheme.onPrimaryContainer),
+          GlassTag(
+            label: '已登录',
+            icon: Icons.verified_user_outlined,
+            color: scheme.primary,
+          ),
         ],
       ),
     );
@@ -190,12 +200,8 @@ class _BalanceCard extends StatelessWidget {
     final Map<String, dynamic>? data = ecard;
     final Object? rawStatus = data?['eaccountStatus'];
     final String status = rawStatus is String ? rawStatus : '';
-    return Container(
+    return GlassPanel(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(20),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -206,16 +212,20 @@ class _BalanceCard extends StatelessWidget {
               Text('电子卡余额', style: theme.textTheme.titleSmall),
               const Spacer(),
               if (loading)
-                const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                const GlassProgressIndicator.circular(
+                  size: 16,
+                  strokeWidth: 2,
                 )
               else if (error != null)
-                TextButton.icon(
-                  onPressed: onRetry,
-                  icon: const Icon(Icons.refresh, size: 16),
-                  label: const Text('重试'),
+                GlassActionButton(
+                  icon: Icons.refresh,
+                  label: '重试',
+                  onTap: onRetry,
+                  style: GlassButtonStyle.transparent,
+                  width: 84,
+                  height: 32,
+                  fontSize: 13,
+                  textColor: scheme.primary,
                 ),
             ],
           ),
@@ -225,15 +235,16 @@ class _BalanceCard extends StatelessWidget {
           else if (data != null)
             Text(
               '¥ ${moneyText(data['eaccountValue'])}',
-              style: theme.textTheme.headlineLarge?.copyWith(
-                color: scheme.onSurface,
+              style: theme.textTheme.displaySmall?.copyWith(
+                color: scheme.primary,
                 fontWeight: FontWeight.bold,
+                letterSpacing: -0.5,
               ),
             )
           else
             Text(
               '下拉刷新余额',
-              style: TextStyle(color: scheme.outline, fontSize: 13),
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
             ),
           if (data != null) ...<Widget>[
             const SizedBox(height: 10),
@@ -243,23 +254,10 @@ class _BalanceCard extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
                 if (status.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: scheme.secondaryContainer,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      '状态 $status',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: scheme.onSecondaryContainer,
-                      ),
-                    ),
+                  GlassTag(
+                    label: '状态 $status',
+                    icon: Icons.check_circle_outline,
+                    color: scheme.secondary,
                   ),
                 Text(
                   '账户号 ${data['eaccountId'] ?? '—'}',

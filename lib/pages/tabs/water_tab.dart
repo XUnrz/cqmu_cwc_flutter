@@ -2,12 +2,16 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../models/session.dart';
 import '../../services/app_state.dart';
 import '../../services/cwc_client.dart';
+import '../../theme/glass_background.dart';
 import '../../utils/format.dart';
+import '../../widgets/glass_action_button.dart';
+import '../../widgets/glass_panel.dart';
 
 /// 水控：开阀用水（当前寝室 / 最近设备 / 扫码）与用水订单。
 class WaterTab extends StatefulWidget {
@@ -231,9 +235,12 @@ class _WaterTabState extends State<WaterTab> {
   }
 
   void _toast(String text) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+    GlassToast.show(
+      context,
+      message: text,
+      type: GlassToastType.warning,
+      icon: const Icon(Icons.water_drop),
+    );
   }
 
   Future<void> _scanWater() async {
@@ -241,10 +248,8 @@ class _WaterTabState extends State<WaterTab> {
       _toast('结账后请 $_waitSeconds 秒后再开阀');
       return;
     }
-    final String? device = await showModalBottomSheet<String>(
+    final String? device = await GlassSheet.show<String>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
       builder: (_) => _DevicePickerSheet(
         roomName: _room == null ? '' : _roomTitle(_room!),
         dormDevice: _dormDevice,
@@ -446,23 +451,20 @@ class _WaterTabState extends State<WaterTab> {
   }
 
   Widget _usingCard(ColorScheme scheme, ThemeData theme) {
-    return Container(
+    return GlassPanel(
+      tint: scheme.primary,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(20),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(Icons.water_drop, color: scheme.onPrimaryContainer),
+              Icon(Icons.water_drop, color: scheme.primary),
               const SizedBox(width: 8),
               Text(
                 '使用中',
                 style: theme.textTheme.titleMedium?.copyWith(
-                  color: scheme.onPrimaryContainer,
+                  color: scheme.onSurface,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -470,7 +472,7 @@ class _WaterTabState extends State<WaterTab> {
               Text(
                 _elapsedText(_openedAt!),
                 style: theme.textTheme.headlineSmall?.copyWith(
-                  color: scheme.onPrimaryContainer,
+                  color: scheme.onSurface,
                   fontFeatures: const <FontFeature>[
                     FontFeature.tabularFigures(),
                   ],
@@ -481,22 +483,26 @@ class _WaterTabState extends State<WaterTab> {
           const SizedBox(height: 8),
           Text(
             '设备 ${_activeDevice.isEmpty ? '—' : _activeDevice}',
-            style: TextStyle(color: scheme.onPrimaryContainer),
+            style: TextStyle(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 4),
           Text(
             _heldAmount.isEmpty
                 ? '开阀时已暂扣押金，用完后点击“关阀结算”按实际用量返还。'
                 : '已暂扣 ¥$_heldText，用完后点击“关阀结算”按实际用量返还。',
-            style: TextStyle(color: scheme.onPrimaryContainer, fontSize: 12),
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Row(
             children: <Widget>[
-              FilledButton.icon(
-                onPressed: _busy ? null : _closeValve,
-                icon: const Icon(Icons.stop_circle_outlined),
-                label: const Text('关阀结算'),
+              GlassActionButton(
+                icon: Icons.stop_circle_outlined,
+                label: '关阀结算',
+                onTap: _closeValve,
+                enabled: !_busy,
+                style: GlassButtonStyle.prominent,
+                width: 150,
+                height: 48,
               ),
             ],
           ),
@@ -507,27 +513,21 @@ class _WaterTabState extends State<WaterTab> {
 
   Widget _waitingCard(ColorScheme scheme, ThemeData theme) {
     final int remaining = _waitSeconds;
-    return Container(
+    return GlassPanel(
+      tint: scheme.secondary,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(20),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(
-                Icons.check_circle_outline,
-                color: scheme.onSecondaryContainer,
-              ),
+              Icon(Icons.check_circle_outline, color: scheme.secondary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   '已关阀，等待订单生成',
                   style: theme.textTheme.titleMedium?.copyWith(
-                    color: scheme.onSecondaryContainer,
+                    color: scheme.onSurface,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -539,22 +539,24 @@ class _WaterTabState extends State<WaterTab> {
             remaining > 0
                 ? '已结算并返还暂扣押金，订单约 1 分钟后生成 · 剩余 $remaining 秒'
                 : '订单已可查询；为防重复扣费，1 分钟内请勿再次开阀。',
-            style: TextStyle(color: scheme.onSecondaryContainer),
+            style: TextStyle(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 10),
-          LinearProgressIndicator(
+          GlassProgressIndicator.linear(
             value: remaining > 0 ? (60 - remaining) / 60 : 1,
-            backgroundColor: scheme.onSecondaryContainer.withValues(
-              alpha: 0.15,
-            ),
+            height: 6,
+            minWidth: 0,
+            backgroundColor: scheme.onSurface.withValues(alpha: 0.12),
           ),
           const SizedBox(height: 12),
           Row(
             children: <Widget>[
-              FilledButton.icon(
-                onPressed: _openOrders,
-                icon: const Icon(Icons.receipt_long_outlined),
-                label: const Text('查看用水订单'),
+              GlassActionButton(
+                icon: Icons.receipt_long_outlined,
+                label: '查看用水订单',
+                onTap: _openOrders,
+                style: GlassButtonStyle.filled,
+                height: 44,
               ),
             ],
           ),
@@ -573,45 +575,38 @@ class _WaterTabState extends State<WaterTab> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: <Widget>[
-          if (_busy) const LinearProgressIndicator(minHeight: 2),
-          Container(
+          if (_busy)
+            const GlassProgressIndicator.linear(height: 2, minWidth: 0),
+          GlassPanel(
+            tint: scheme.primary,
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: scheme.primaryContainer,
-              borderRadius: BorderRadius.circular(20),
-            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    Icon(
-                      Icons.water_drop_outlined,
-                      color: scheme.onPrimaryContainer,
-                    ),
+                    Icon(Icons.water_drop_outlined, color: scheme.primary),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         room == null ? '水控' : _roomTitle(room),
                         style: theme.textTheme.titleLarge?.copyWith(
-                          color: scheme.onPrimaryContainer,
+                          color: scheme.onSurface,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                     if (_loading)
-                      const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                      const GlassProgressIndicator.circular(
+                        size: 18,
+                        strokeWidth: 2,
                       )
                     else
-                      IconButton(
-                        tooltip: '刷新',
-                        icon: Icon(
-                          Icons.refresh,
-                          color: scheme.onPrimaryContainer,
-                        ),
+                      GlassIconButton(
+                        size: 38,
+                        iconSize: 20,
+                        semanticLabel: '刷新',
+                        icon: const Icon(Icons.refresh),
                         onPressed: _loadOverview,
                       ),
                   ],
@@ -636,7 +631,7 @@ class _WaterTabState extends State<WaterTab> {
                     _error ?? (_loading ? '正在获取房间信息…' : '下拉刷新水控信息'),
                     style: TextStyle(
                       color: _error == null
-                          ? scheme.onPrimaryContainer
+                          ? scheme.onSurfaceVariant
                           : scheme.error,
                     ),
                   ),
@@ -651,12 +646,9 @@ class _WaterTabState extends State<WaterTab> {
             ),
           ),
           const SizedBox(height: 12),
-          Container(
+          GlassPanel(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(14),
-            ),
+            radius: 16,
             child: Row(
               children: <Widget>[
                 Icon(Icons.sensors, size: 20, color: scheme.primary),
@@ -676,7 +668,7 @@ class _WaterTabState extends State<WaterTab> {
                         _latestDevice.isEmpty
                             ? '最近使用：暂无记录'
                             : '最近使用：${_shortDevice(_latestDevice)}',
-                        style: TextStyle(fontSize: 12, color: scheme.outline),
+                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                       ),
                     ],
                   ),
@@ -803,7 +795,7 @@ class _ValueChip extends StatelessWidget {
       ),
       child: Text(
         '$label $value',
-        style: TextStyle(fontSize: 12, color: scheme.onPrimaryContainer),
+        style: TextStyle(fontSize: 12, color: scheme.onSurface),
       ),
     );
   }
@@ -825,44 +817,47 @@ class _ActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          children: <Widget>[
-            Icon(icon, color: scheme.primary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
+    return GlassContainer(
+      padding: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      shape: const LiquidRoundedSuperellipse(borderRadius: 18),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: <Widget>[
+                Icon(icon, color: scheme.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: scheme.outline),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -898,10 +893,36 @@ class _DevicePickerSheetState extends State<_DevicePickerSheet> {
   }
 
   Future<void> _manualInput() async {
-    final String? code = await showDialog<String>(
+    final TextEditingController controller = TextEditingController();
+    final String? code = await GlassDialog.show<String>(
       context: context,
-      builder: (_) => const _DeviceInputDialog(),
+      title: '输入设备码',
+      message: '填写水控设备二维码中的编号',
+      content: GlassTextField(
+        controller: controller,
+        placeholder: '设备编号',
+        autofocus: true,
+        onSubmitted: (String value) {
+          if (value.trim().isNotEmpty) Navigator.of(context).pop(value.trim());
+        },
+      ),
+      actions: <GlassDialogAction>[
+        GlassDialogAction(
+          label: '取消',
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        GlassDialogAction(
+          label: '确定',
+          isPrimary: true,
+          onPressed: () {
+            final String value = controller.text.trim();
+            if (value.isEmpty) return;
+            Navigator.of(context).pop(value);
+          },
+        ),
+      ],
     );
+    controller.dispose();
     if (!mounted || code == null || code.isEmpty) return;
     Navigator.of(context).pop(code);
   }
@@ -913,76 +934,79 @@ class _DevicePickerSheetState extends State<_DevicePickerSheet> {
     final bool hasLatest =
         widget.latestDevice.isNotEmpty &&
         widget.latestDevice != widget.dormDevice;
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text('选择水控设备', style: theme.textTheme.titleLarge),
-            const SizedBox(height: 4),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text('选择水控设备', style: theme.textTheme.titleLarge),
+          const SizedBox(height: 4),
+          Text(
+            '默认使用当前寝室的设备码，也可以切换最近设备或扫描二维码。',
+            style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 8),
+          if (hasDorm)
+            _DeviceOptionTile(
+              icon: Icons.home_outlined,
+              title: '当前寝室设备',
+              subtitle: widget.dormDevice,
+              selected: _selected == widget.dormDevice,
+              onTap: () => setState(() => _selected = widget.dormDevice),
+            ),
+          if (hasLatest)
+            _DeviceOptionTile(
+              icon: Icons.history,
+              title: '最近使用设备',
+              subtitle: widget.latestDevice,
+              selected: _selected == widget.latestDevice,
+              onTap: () => setState(() => _selected = widget.latestDevice),
+            ),
+          _DeviceOptionTile(
+            icon: Icons.qr_code_scanner,
+            title: '扫描设备二维码',
+            subtitle: '打开相机识别设备码',
+            selected: false,
+            onTap: _scanQr,
+          ),
+          _DeviceOptionTile(
+            icon: Icons.keyboard_alt_outlined,
+            title: '手动输入设备码',
+            subtitle: '无法扫码时使用',
+            selected: false,
+            onTap: _manualInput,
+          ),
+          if (!hasDorm && !hasLatest) ...<Widget>[
+            const SizedBox(height: 6),
             Text(
-              '默认使用当前寝室的设备码，也可以切换最近设备或扫描二维码。',
-              style: TextStyle(fontSize: 12, color: theme.colorScheme.outline),
-            ),
-            const SizedBox(height: 8),
-            if (hasDorm)
-              _DeviceOptionTile(
-                icon: Icons.home_outlined,
-                title: '当前寝室设备',
-                subtitle: widget.dormDevice,
-                selected: _selected == widget.dormDevice,
-                onTap: () => setState(() => _selected = widget.dormDevice),
-              ),
-            if (hasLatest)
-              _DeviceOptionTile(
-                icon: Icons.history,
-                title: '最近使用设备',
-                subtitle: widget.latestDevice,
-                selected: _selected == widget.latestDevice,
-                onTap: () => setState(() => _selected = widget.latestDevice),
-              ),
-            _DeviceOptionTile(
-              icon: Icons.qr_code_scanner,
-              title: '扫描设备二维码',
-              subtitle: '打开相机识别设备码',
-              selected: false,
-              onTap: _scanQr,
-            ),
-            _DeviceOptionTile(
-              icon: Icons.keyboard_alt_outlined,
-              title: '手动输入设备码',
-              subtitle: '无法扫码时使用',
-              selected: false,
-              onTap: _manualInput,
-            ),
-            if (!hasDorm && !hasLatest) ...<Widget>[
-              const SizedBox(height: 6),
-              Text(
-                '当前没有可用的寝室或最近设备，请扫码或手动输入。',
-                style: TextStyle(fontSize: 12, color: theme.colorScheme.error),
-              ),
-            ],
-            const SizedBox(height: 12),
-            Row(
-              children: <Widget>[
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('取消'),
-                ),
-                const Spacer(),
-                FilledButton.icon(
-                  onPressed: _selected.isEmpty
-                      ? null
-                      : () => Navigator.of(context).pop(_selected),
-                  icon: const Icon(Icons.water_drop_outlined),
-                  label: const Text('开阀用水'),
-                ),
-              ],
+              '当前没有可用的寝室或最近设备，请扫码或手动输入。',
+              style: TextStyle(fontSize: 12, color: theme.colorScheme.error),
             ),
           ],
-        ),
+          const SizedBox(height: 12),
+          Row(
+            children: <Widget>[
+              GlassActionButton(
+                label: '取消',
+                onTap: () => Navigator.of(context).pop(),
+                style: GlassButtonStyle.transparent,
+                width: 96,
+                height: 44,
+              ),
+              const Spacer(),
+              GlassActionButton(
+                icon: Icons.water_drop_outlined,
+                label: '开阀用水',
+                onTap: () => Navigator.of(context).pop(_selected),
+                enabled: _selected.isNotEmpty,
+                style: GlassButtonStyle.filled,
+                width: 150,
+                height: 44,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -1006,8 +1030,8 @@ class _DeviceOptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+    return GlassListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
       leading: Icon(icon, color: scheme.primary),
       title: Text(title),
       subtitle: Text(
@@ -1021,50 +1045,6 @@ class _DeviceOptionTile extends StatelessWidget {
         color: selected ? scheme.primary : scheme.outline,
       ),
       onTap: onTap,
-    );
-  }
-}
-
-class _DeviceInputDialog extends StatefulWidget {
-  const _DeviceInputDialog();
-
-  @override
-  State<_DeviceInputDialog> createState() => _DeviceInputDialogState();
-}
-
-class _DeviceInputDialogState extends State<_DeviceInputDialog> {
-  final TextEditingController _device = TextEditingController();
-
-  @override
-  void dispose() {
-    _device.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      icon: const Icon(Icons.keyboard_alt_outlined),
-      title: const Text('输入设备码'),
-      content: TextField(
-        controller: _device,
-        autofocus: true,
-        decoration: const InputDecoration(
-          labelText: '设备编号',
-          helperText: '填写水控设备二维码中的编号',
-          border: OutlineInputBorder(),
-        ),
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(_device.text.trim()),
-          child: const Text('确定'),
-        ),
-      ],
     );
   }
 }
@@ -1101,6 +1081,8 @@ class _QrScanPageState extends State<_QrScanPage> {
 
   @override
   Widget build(BuildContext context) {
+    // 相机预览是平台视图，玻璃着色器无法采样，因此本页保留 Material 外壳，
+    // 只把提示条换成不采样背景的 solid 玻璃卡片。
     return Scaffold(
       appBar: AppBar(title: const Text('扫描设备二维码')),
       body: Stack(
@@ -1274,17 +1256,24 @@ class _WaterOrdersPageState extends State<_WaterOrdersPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
+    return GlassScaffold(
+      extendBody: false,
+      background: const GlassBackground(),
+      appBar: GlassAppBar(
+        leading: const GlassBackButton(),
         title: const Text('用水订单'),
         actions: <Widget>[
-          IconButton(
-            tooltip: '选择日期',
+          GlassIconButton(
+            size: 40,
+            iconSize: 20,
+            semanticLabel: '选择日期',
             icon: const Icon(Icons.date_range),
             onPressed: _loading ? null : _pickRange,
           ),
-          IconButton(
-            tooltip: '刷新',
+          GlassIconButton(
+            size: 40,
+            iconSize: 20,
+            semanticLabel: '刷新',
             icon: const Icon(Icons.refresh),
             onPressed: _loading ? null : _load,
           ),
@@ -1292,7 +1281,8 @@ class _WaterOrdersPageState extends State<_WaterOrdersPage> {
       ),
       body: Column(
         children: <Widget>[
-          if (_loading) const LinearProgressIndicator(minHeight: 2),
+          if (_loading)
+            const GlassProgressIndicator.linear(height: 2, minWidth: 0),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
             child: Row(
@@ -1303,11 +1293,15 @@ class _WaterOrdersPageState extends State<_WaterOrdersPage> {
                   color: Theme.of(context).colorScheme.outline,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  '${dateText(_range.start)} ~ ${dateText(_range.end)}',
-                  style: Theme.of(context).textTheme.bodySmall,
+                Expanded(
+                  child: Text(
+                    '${dateText(_range.start)} ~ ${dateText(_range.end)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 Text(
                   '${_rows.length} 条',
                   style: Theme.of(context).textTheme.bodySmall,
@@ -1329,31 +1323,22 @@ class _WaterOrdersPageState extends State<_WaterOrdersPage> {
 
   Widget _waitBanner(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
+    return GlassPanel(
+      tint: scheme.secondary,
       width: double.infinity,
       margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
-      ),
+      radius: 14,
       child: Row(
         children: <Widget>[
-          Icon(
-            Icons.hourglass_bottom,
-            size: 18,
-            color: scheme.onSecondaryContainer,
-          ),
+          Icon(Icons.hourglass_bottom, size: 18, color: scheme.secondary),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               _remaining > 0
                   ? '刚结束的用水订单约 1 分钟后生成，剩余 $_remaining 秒。'
                   : '订单已可查询，正在自动刷新。',
-              style: TextStyle(
-                fontSize: 12,
-                color: scheme.onSecondaryContainer,
-              ),
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
             ),
           ),
         ],
@@ -1387,7 +1372,7 @@ class _WaterOrdersPageState extends State<_WaterOrdersPage> {
             child: Text(
               _loading ? '正在查询…' : '暂无用水订单',
               textAlign: TextAlign.center,
-              style: TextStyle(color: scheme.outline),
+              style: TextStyle(color: scheme.onSurfaceVariant),
             ),
           ),
         ],
@@ -1414,11 +1399,10 @@ class _WaterOrderCard extends StatelessWidget {
     final Map<String, dynamic> m = row is Map
         ? (row as Map).cast<String, dynamic>()
         : <String, dynamic>{};
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 8),
-      color: scheme.surfaceContainerHigh,
-      child: Padding(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: GlassPanel(
+        radius: 16,
         padding: const EdgeInsets.all(12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1580,7 +1564,7 @@ class _OrderMeta extends StatelessWidget {
               subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: scheme.outline),
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
             ),
           const SizedBox(height: 6),
           Wrap(
@@ -1615,15 +1599,15 @@ String _shortDevice(String device) {
   return '${device.substring(0, 6)}…${device.substring(device.length - 4)}';
 }
 
-String _failText(String action, Map<String, dynamic> response) {
-  final String message = messageOf(response);
-  return message.isEmpty ? '$action失败，请稍后重试' : '$action失败：$message';
-}
-
 String _scalarText(Object? value) {
   if (value is String) return value.trim();
   if (value is num || value is bool) return '$value';
   return '';
+}
+
+String _failText(String action, Map<String, dynamic> response) {
+  final String message = messageOf(response);
+  return message.isEmpty ? '$action失败，请稍后重试' : '$action失败：$message';
 }
 
 /// 后端时间是 `2026-11-09T12:19:58.492+0000` 这类带无冒号时区偏移的格式。
