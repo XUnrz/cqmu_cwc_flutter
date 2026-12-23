@@ -1,18 +1,19 @@
-# 校园一卡通（cycwc.cqmu.edu.cn:38080）接口清单
+# 校园一卡通（cycwc.cqmu.edu.cn）接口清单
 
-> 真实接口地址：`http://cycwc.cqmu.edu.cn:38080`  
-> 来源：`/wxmp/` 单页应用中全部 `basePath + "/xxx"` 调用，按该端口地址整理  
+> 真实接口地址：`https://cycwc.cqmu.edu.cn/wechatApi`  
+> 旧端口地址 `http://cycwc.cqmu.edu.cn:38080` 仍等价可用。  
+> 来源：`/wxmp/` 单页应用中全部 `basePath + "/xxx"` 调用，按现网网关地址整理。  
 > 说明：除登录相关接口外，以下均为该地址下的业务接口及其传参方式。
 
 ## 一、通用约定
 
 | 项目 | 约定 |
 | --- | --- |
-| Base URL | `http://cycwc.cqmu.edu.cn:38080` |
+| Base URL | `https://cycwc.cqmu.edu.cn/wechatApi`（旧地址 `http://cycwc.cqmu.edu.cn:38080` 等价） |
 | 请求体 | `Content-Type: application/x-www-form-urlencoded`（文件上传除外） |
 | 鉴权 | 请求头 `accessToken: <登录返回的 accessToken>`，表中“鉴权”列为 ✅ 的接口需要 |
 | 响应 | `{"status":"SUCCESS|FAIL","message":"...","data":...}` |
-| 密码加密 | AES-128-ECB / PKCS7，密钥 `lyy4pGK2Iw0XtQPq`，输出 Base64 |
+| 密码加密 | 旧版登录用 AES-128-ECB / PKCS7（密钥 `lyy4pGK2Iw0XtQPq`）；新版直接登录用 AES-256-GCM + SM2（见 2.2） |
 | 公共参数 | `userId` = 登录返回 `userId`；`userNo` = 学号/工号；`openId` = 微信 openId |
 | 文件上传 | `multipart/form-data`，见 `/filecontroller/upload` |
 
@@ -20,7 +21,7 @@
 
 ## 二、登录相关接口
 
-### 2.1 密码登录
+### 2.1 旧版密码登录（OpenID）
 
 ```
 POST /login/doLogin
@@ -50,14 +51,73 @@ def encrypt_password(plain: str) -> str:
 
 登录成功返回的 `data` 中取 `accessToken`、`userId`、`userNo`、`userName`、`departmentName`，后续请求作为会话使用。
 
-### 2.2 其他登录 / 认证接口
+### 2.2 新版直接登录（SM2 + AES-GCM，无需真实 OpenID）
+
+```
+GET  /login/pubkey
+POST /login/doLoginSm2
+Content-Type: application/x-www-form-urlencoded
+```
+
+流程：
+
+1. `GET /login/pubkey`，返回的 `data` 是 X.509 DER 公钥的十六进制串；取末尾 `03 42 00 04` 之后的 64 字节，拼上前缀 `04` 得到 SM2 未压缩公钥点 `04 || X || Y`（130 位十六进制）。
+2. 随机生成 32 字节 AES 密钥和 12 字节 IV，用 AES-256-GCM 加密 UTF-8 密码；输出前 `N-16` 字节为密文、最后 16 字节为认证 tag。
+3. 用 SM2（C1C2C3）加密上述 AES 密钥，密文去掉 `04` 前缀后转字节。
+4. `encryptedAesKey`、`iv`、`cipherText`、`tag` 分别做 Base64，提交 `/login/doLoginSm2`。
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `userno` | 是 | 学号 / 工号 |
+| `encryptedAesKey` | 是 | SM2 加密后的 32 字节 AES 密钥，Base64 |
+| `iv` | 是 | 12 字节 AES-GCM IV，Base64 |
+| `cipherText` | 是 | AES-GCM 密文，Base64 |
+| `tag` | 是 | AES-GCM 认证 tag（16 字节），Base64 |
+| `aad` | 否 | 附加认证数据，当前传空串 |
+| `openId` | 是 | 固定占位值 `999888`，后端只校验非空，不是真实微信 openId |
+| `validateCode` | 否 | 图形验证码，可留空 |
+| `token` | 否 | 图形验证码随机串，当前传 32 位随机串 |
+| `loginCode` | 是 | 短信验证码（先调 `/employee/sendLoginCode`） |
+
+Python 等价加密：
+
+```python
+import base64, os
+from gmssl import sm2
+from Crypto.Cipher import AES
+
+point = "04" + der_hex[der_hex.index("03420004") + 8:][:128]
+
+key = os.urandom(32)
+iv = os.urandom(12)
+cipher = AES.new(key, AES.MODE_GCM, nonce=iv)
+cipher_text, tag = cipher.encrypt_and_digest(password.encode())
+
+sm2_crypt = sm2.CryptSM2(public_key=point, private_key=None, mode=0)
+encrypted_key = bytes.fromhex(sm2_crypt.encrypt(key.hex()))
+
+params = {
+    "encryptedAesKey": base64.b64encode(encrypted_key).decode(),
+    "iv": base64.b64encode(iv).decode(),
+    "cipherText": base64.b64encode(cipher_text).decode(),
+    "tag": base64.b64encode(tag).decode(),
+    "aad": "",
+}
+```
+
+登录成功返回 `accessToken`、`userId`、`userNo`、`userName` 等，但**不返回 `openId`**；客户端会话中该字段留空。实测该流程对不存在账号返回“帐号验证失败”，说明服务端已成功解密密码并进入账号校验。
+
+### 2.3 其他登录 / 认证接口
 
 | 接口 | 方法 | 参数 | 鉴权 |
 | --- | --- | --- | --- |
 | `/captcha/captchaImage` | GET | token=randomStr | ✅ |
 | `/employee/sendLoginCode` | POST | userNo=acount | — |
+| `/employee/fogetpwdSm2` | POST | 两组 SM2+AES-GCM 组合加密的新旧密码 + 短信验证码 | — |
 | `/login/bind` | POST | userNo=accountNo, password=accountPassward, openId=openId | — |
 | `/login/loginAlumni` | POST | xyToken=token | — |
+| `/login/pubkey` | GET | — | — |
+| `/login/doLoginSm2` | POST | userno, encryptedAesKey, iv, cipherText, tag, aad, openId, validateCode, token, loginCode | — |
 | `/login/loginUser` | POST | ticket, applyid, url=window.location.href.split("&ticket")[0] | — |
 | `/login/openId` | POST | code=weixincode | — |
 | `/login/resetpw` | POST | code=reset.verifyCode, pwd=encrypt(reset.password1), repwd=encrypt(reset.password2), empId=reset.empId, tel=reset.tel | ✅ |

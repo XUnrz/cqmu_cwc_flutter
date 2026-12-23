@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../services/app_state.dart';
-import '../theme/glass_background.dart';
 import 'payment_code_page.dart';
 import 'tabs/home_tab.dart';
 import 'tabs/my_tab.dart';
 import 'tabs/water_tab.dart';
 
-/// 主界面：玻璃标签栏 + 悬浮导航层。
+/// 主界面：底部导航（窄屏）/ 侧栏（宽屏）。
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.app});
 
@@ -30,95 +28,134 @@ class _HomePageState extends State<HomePage> {
 
   void _openPaymentCode() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PaymentCodePage(app: widget.app),
-      ),
+      MaterialPageRoute<void>(builder: (_) => PaymentCodePage(app: widget.app)),
     );
   }
 
-  Future<void> _handleTokenExpired() async {
+  void _handleTokenExpired() {
     if (_expiredDialogShown || !mounted) return;
     _expiredDialogShown = true;
-    await GlassDialog.show<void>(
+    showDialog<void>(
       context: context,
-      title: '登录状态已失效',
-      message: '请重新登录后继续使用。',
-      actions: <GlassDialogAction>[
-        GlassDialogAction(
-          label: '重新登录',
-          isPrimary: true,
-          onPressed: () {
-            Navigator.of(context).pop();
-            _expiredDialogShown = false;
-            Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst);
-            widget.app.signOut();
-          },
-        ),
-      ],
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        icon: const Icon(Icons.key_off_outlined),
+        title: const Text('登录状态已失效'),
+        content: const Text('请重新登录后继续使用。'),
+        actions: <Widget>[
+          FilledButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              _expiredDialogShown = false;
+              Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst);
+              widget.app.signOut();
+            },
+            child: const Text('重新登录'),
+          ),
+        ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     final List<Widget> tabs = <Widget>[
       HomeTab(app: widget.app),
       WaterTab(app: widget.app, isActive: _index == 1),
       MyTab(app: widget.app),
     ];
-    const List<(IconData, IconData, String)> items = <(IconData, IconData, String)>[
-      (Icons.dashboard_outlined, Icons.dashboard, '首页'),
-      (Icons.water_drop_outlined, Icons.water_drop, '水控'),
-      (Icons.person_outline, Icons.person, '我的'),
-    ];
+    const List<(IconData, IconData, String)> destinations =
+        <(IconData, IconData, String)>[
+          (Icons.dashboard_outlined, Icons.dashboard, '首页'),
+          (Icons.water_drop_outlined, Icons.water_drop, '水控'),
+          (Icons.person_outline, Icons.person, '我的'),
+        ];
 
-    return GlassScaffold(
-      // 玻璃条浮在内容之上时，列表首行会被顶部的边缘遮罩挡住而无法点击，
-      // 这里让 body 严格落在两条玻璃条之间。
-      extendBody: false,
-      background: const GlassBackground(),
-      appBar: GlassAppBar(
-        title: const Text('重医一卡通'),
-        leading: Icon(
-          Icons.credit_card,
-          color: scheme.primary,
-          key: const Key('home-brand'),
-        ),
-        actions: <Widget>[
-          GlassIconButton(
-            key: const Key('home-payment-code'),
-            semanticLabel: '付款码',
-            icon: const Icon(Icons.qr_code_2),
-            onPressed: _openPaymentCode,
-          ),
-        ],
-      ),
-      bottomBar: GlassTabBar.bottom(
-        selectedIndex: _index,
-        onTabSelected: (int i) => setState(() => _index = i),
-        selectedIconColor: scheme.primary,
-        unselectedIconColor: scheme.onSurfaceVariant,
-        selectedLabelColor: scheme.primary,
-        unselectedLabelColor: scheme.onSurfaceVariant,
-        indicatorColor: scheme.primary.withValues(alpha: 0.12),
-        extraButton: GlassTabBarExtraButton(
-          label: '付款码',
-          icon: const Icon(
-            Icons.qr_code_2,
-            key: Key('home-payment-code-fab'),
-          ),
-          onTap: _openPaymentCode,
-        ),
-        tabs: <GlassTab>[
-          for (final (IconData icon, IconData active, String label) in items)
-            GlassTab(
-              label: label,
-              icon: Icon(icon),
-              activeIcon: Icon(active),
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool wide = constraints.maxWidth >= 840;
+        final Widget body = IndexedStack(index: _index, children: tabs);
+        return Scaffold(
+          appBar: AppBar(
+            title: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  Icons.credit_card,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                const Text('重医一卡通'),
+              ],
             ),
-        ],
-      ),
-      body: IndexedStack(index: _index, children: tabs),
+            actions: <Widget>[
+              IconButton(
+                key: const Key('home-payment-code'),
+                tooltip: '付款码',
+                icon: const Icon(Icons.qr_code_2),
+                onPressed: _openPaymentCode,
+              ),
+              const SizedBox(width: 4),
+            ],
+          ),
+          body: wide
+              ? Row(
+                  children: <Widget>[
+                    NavigationRail(
+                      selectedIndex: _index,
+                      onDestinationSelected: (int i) =>
+                          setState(() => _index = i),
+                      labelType: NavigationRailLabelType.all,
+                      destinations: <NavigationRailDestination>[
+                        for (final (
+                              IconData icon,
+                              IconData selected,
+                              String label,
+                            )
+                            in destinations)
+                          NavigationRailDestination(
+                            icon: Icon(icon),
+                            selectedIcon: Icon(selected),
+                            label: Text(label),
+                          ),
+                      ],
+                    ),
+                    const VerticalDivider(width: 1),
+                    Expanded(child: body),
+                  ],
+                )
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: 72),
+                  child: body,
+                ),
+          bottomNavigationBar: wide
+              ? null
+              : NavigationBar(
+                  selectedIndex: _index,
+                  onDestinationSelected: (int i) => setState(() => _index = i),
+                  destinations: <NavigationDestination>[
+                    for (final (IconData icon, IconData selected, String label)
+                        in destinations)
+                      NavigationDestination(
+                        icon: Icon(icon),
+                        selectedIcon: Icon(selected),
+                        label: label,
+                      ),
+                  ],
+                ),
+          floatingActionButton: wide
+              ? null
+              : FloatingActionButton.extended(
+                  key: const Key('home-payment-code-fab'),
+                  onPressed: _openPaymentCode,
+                  icon: const Icon(Icons.qr_code_2),
+                  label: const Text('付款码'),
+                ),
+          floatingActionButtonLocation: wide
+              ? null
+              : FloatingActionButtonLocation.centerFloat,
+        );
+      },
     );
   }
 }

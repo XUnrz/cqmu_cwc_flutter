@@ -45,15 +45,12 @@ void main() {
     expect(AccentTheme.fromName('rose'), AccentTheme.rose);
   });
 
-  test('每个主题色都有独立的浅色 / 深色种子色与名称', () {
-    final Set<Color> seeds = AccentTheme.values
-        .expand(
-          (AccentTheme e) => <Color>[e.lightSeed, e.darkSeed],
-        )
-        .toSet();
+  test('每个主题色都有独立的种子色与名称', () {
+    final Set<Color> seeds =
+        AccentTheme.values.map((AccentTheme e) => e.seed).toSet();
     final Set<String> labels =
         AccentTheme.values.map((AccentTheme e) => e.label).toSet();
-    expect(seeds.length, AccentTheme.values.length * 2);
+    expect(seeds.length, AccentTheme.values.length);
     expect(labels.length, AccentTheme.values.length);
   });
 }

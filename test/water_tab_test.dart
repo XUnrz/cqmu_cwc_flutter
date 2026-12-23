@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 http.Response _ok(Object? data) => http.Response(
   jsonEncode(<String, Object?>{
@@ -39,6 +38,7 @@ void main() {
     final List<String> calls = <String>[];
     final AppState app = AppState(
       client: CwcClient(
+        baseUrl: 'https://example.test',
         client: MockClient((http.Request request) async {
           calls.add(request.url.path);
           return switch (request.url.path) {
@@ -61,14 +61,14 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: HomePage(app: app)));
     await _pumpAsync(tester);
 
-    expect(find.text('水控'), findsWidgets);
+    expect(find.text('水控'), findsOneWidget);
     expect(calls, isNot(contains('/water/getEmployeeRoom')));
 
     await tester.tap(
       find.descendant(
-        of: find.byType(GlassTabBar),
+        of: find.byType(NavigationBar),
         matching: find.text('水控'),
-      ).first,
+      ),
     );
     await _pumpAsync(tester);
 
@@ -88,6 +88,7 @@ void main() {
     final Map<String, String> bodies = <String, String>{};
     final AppState app = AppState(
       client: CwcClient(
+        baseUrl: 'https://example.test',
         client: MockClient((http.Request request) async {
           bodies[request.url.path] = request.body;
           return switch (request.url.path) {
@@ -114,9 +115,9 @@ void main() {
     await _pumpAsync(tester);
     await tester.tap(
       find.descendant(
-        of: find.byType(GlassTabBar),
+        of: find.byType(NavigationBar),
         matching: find.text('水控'),
-      ).first,
+      ),
     );
     await _pumpAsync(tester);
 
@@ -174,6 +175,7 @@ void main() {
     final Map<String, String> bodies = <String, String>{};
     final AppState app = AppState(
       client: CwcClient(
+        baseUrl: 'https://example.test',
         client: MockClient((http.Request request) async {
           bodies[request.url.path] = request.body;
           return switch (request.url.path) {
@@ -200,9 +202,9 @@ void main() {
     await _pumpAsync(tester);
     await tester.tap(
       find.descendant(
-        of: find.byType(GlassTabBar),
+        of: find.byType(NavigationBar),
         matching: find.text('水控'),
-      ).first,
+      ),
     );
     await _pumpAsync(tester);
 
@@ -228,6 +230,7 @@ void main() {
   testWidgets('用水订单按水控流水字段展示', (WidgetTester tester) async {
     final AppState app = AppState(
       client: CwcClient(
+        baseUrl: 'https://example.test',
         client: MockClient((http.Request request) async {
           return switch (request.url.path) {
             '/water/getEmployeeRoom' => _ok(<String, Object?>{
@@ -260,9 +263,9 @@ void main() {
     await _pumpAsync(tester);
     await tester.tap(
       find.descendant(
-        of: find.byType(GlassTabBar),
+        of: find.byType(NavigationBar),
         matching: find.text('水控'),
-      ).first,
+      ),
     );
     await _pumpAsync(tester);
 

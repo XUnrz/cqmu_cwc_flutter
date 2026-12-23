@@ -26,13 +26,19 @@ http.Response _ok(Object? data) {
       'data': data,
     }),
     200,
-    headers: <String, String>{'content-type': 'application/json; charset=utf-8'},
+    headers: <String, String>{
+      'content-type': 'application/json; charset=utf-8',
+    },
   );
 }
 
 AppState _app(Future<http.Response> Function(http.Request) handler) {
-  return AppState(client: CwcClient(client: MockClient(handler)))
-    ..session = _session;
+  return AppState(
+    client: CwcClient(
+      client: MockClient(handler),
+      baseUrl: 'https://example.test',
+    ),
+  )..session = _session;
 }
 
 Future<void> _pumpPage(WidgetTester tester, AppState app) async {
@@ -102,18 +108,22 @@ void main() {
     expect(find.text('请输入登录密码后继续。'), findsOneWidget);
     expect(calls, <String>['/eaccount/pay/check']);
 
-    await tester.enterText(find.byKey(const Key('payment-password')), 'secret123');
+    await tester.enterText(
+      find.byKey(const Key('payment-password')),
+      'secret123',
+    );
     await tester.pump();
-    await tester.tap(find.text('确定'));
+    await tester.tap(find.byKey(const Key('payment-password-ok')));
     await tester.pump();
     await _pumpAsync(tester);
 
     expect(passwordParams['empId'], 'E1');
     expect(passwordParams['pwd'], 'secret123');
-    expect(
-      calls,
-      <String>['/eaccount/pay/check', '/employee/check', '/eaccount/transKey'],
-    );
+    expect(calls, <String>[
+      '/eaccount/pay/check',
+      '/employee/check',
+      '/eaccount/transKey',
+    ]);
     expect(find.byKey(const Key('payment-qr')), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());

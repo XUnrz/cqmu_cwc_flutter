@@ -1,146 +1,138 @@
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../services/app_state.dart';
 import '../../theme/accent_theme.dart';
-import '../../widgets/glass_action_button.dart';
 
-/// 我的：会话信息、外观与退出登录。
+/// 我的：账号信息、主题与退出登录。
 class MyTab extends StatelessWidget {
   const MyTab({super.key, required this.app});
 
   final AppState app;
 
-  static const List<(ThemeMode, String)> _modes = <(ThemeMode, String)>[
-    (ThemeMode.system, '跟随系统'),
-    (ThemeMode.light, '浅色'),
-    (ThemeMode.dark, '深色'),
-  ];
-
   Future<void> _logout(BuildContext context) async {
-    final bool? ok = await GlassDialog.show<bool>(
+    final bool? ok = await showDialog<bool>(
       context: context,
-      title: '退出登录',
-      message: '将清除本地会话，需要重新输入账号密码。',
-      actions: <GlassDialogAction>[
-        GlassDialogAction(
-          label: '取消',
-          onPressed: () => Navigator.of(context).pop(false),
-        ),
-        GlassDialogAction(
-          label: '退出',
-          isDestructive: true,
-          onPressed: () => Navigator.of(context).pop(true),
-        ),
-      ],
-    );
-    if (ok == true) await app.signOut();
-  }
-
-  static Widget _header(BuildContext context, String text) {
-    final ThemeData theme = Theme.of(context);
-    return Text(
-      text,
-      style: theme.textTheme.labelLarge?.copyWith(
-        color: theme.colorScheme.primary,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.3,
+      builder: (BuildContext context) => AlertDialog(
+        icon: const Icon(Icons.logout),
+        title: const Text('退出登录'),
+        content: const Text('将清除本地会话，需要重新输入账号密码。'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('退出'),
+          ),
+        ],
       ),
     );
+    if (ok == true) await app.signOut();
   }
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    final int modeIndex = _modes.indexWhere(
-      ((ThemeMode mode, String label) m) => m.$1 == app.themeMode,
-    );
     return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: <Widget>[
-        GlassGroupedSection(
-          surfaceStyle: GlassSurfaceStyle.glass,
-          header: _header(context, '当前会话'),
-          children: <Widget>[
-            _InfoRow(label: '姓名', value: app.current.userName),
-            _InfoRow(label: '学号 / 工号', value: app.current.userNo),
-            _InfoRow(label: '部门', value: app.current.departmentName),
-          ],
-        ),
-        GlassGroupedSection(
-          surfaceStyle: GlassSurfaceStyle.glass,
-          header: _header(context, '外观'),
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: GlassSegmentedControl(
-                selectedIndex: modeIndex < 0 ? 0 : modeIndex,
-                onSegmentSelected: (int i) => app.setThemeMode(_modes[i].$1),
-                segments: <GlassSegment>[
-                  for (final (ThemeMode mode, String label) in _modes)
-                    GlassSegment(label: label, id: mode.name),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    '主题色',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 9,
-                    runSpacing: 10,
-                    children: <Widget>[
-                      for (final AccentTheme accent in AccentTheme.values)
-                        _AccentDot(
-                          accent: accent,
-                          selected: app.accent == accent,
-                          onTap: () => app.setAccent(accent),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        GlassGroupedSection(
-          surfaceStyle: GlassSurfaceStyle.glass,
-          header: _header(context, '说明'),
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const <Widget>[
-                  _Note(text: '账号、密码仅保存在本机，用于登录自动填充与自动获取验证码。'),
-                  _Note(text: '开阀会暂扣押金，用完请及时在水控页关阀结算。'),
-                  _Note(text: '遇到账务异常，请以学校一卡通系统记录为准。'),
-                ],
-              ),
-            ),
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-          child: Center(
-            child: GlassActionButton(
-              icon: Icons.logout,
-              label: '退出登录',
-              onTap: () => _logout(context),
-              width: 180,
-              height: 52,
-              textColor: Theme.of(context).colorScheme.error,
+        Card(
+          elevation: 0,
+          color: scheme.surfaceContainerHigh,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text('当前会话', style: theme.textTheme.titleMedium),
+                const Divider(height: 20),
+                _InfoRow(label: '姓名', value: app.current.userName),
+                _InfoRow(label: '学号 / 工号', value: app.current.userNo),
+                _InfoRow(label: '部门', value: app.current.departmentName),
+              ],
             ),
           ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          elevation: 0,
+          color: scheme.surfaceContainerHigh,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text('外观', style: theme.textTheme.titleMedium),
+                const Divider(height: 20),
+                SegmentedButton<ThemeMode>(
+                  showSelectedIcon: false,
+                  segments: const <ButtonSegment<ThemeMode>>[
+                    ButtonSegment<ThemeMode>(
+                      value: ThemeMode.system,
+                      label: Text('跟随系统'),
+                    ),
+                    ButtonSegment<ThemeMode>(
+                      value: ThemeMode.light,
+                      label: Text('浅色'),
+                    ),
+                    ButtonSegment<ThemeMode>(
+                      value: ThemeMode.dark,
+                      label: Text('深色'),
+                    ),
+                  ],
+                  selected: <ThemeMode>{app.themeMode},
+                  onSelectionChanged: (Set<ThemeMode> selected) =>
+                      app.setThemeMode(selected.first),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  '主题色',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: <Widget>[
+                    for (final AccentTheme accent in AccentTheme.values)
+                      _AccentDot(
+                        accent: accent,
+                        selected: app.accent == accent,
+                        onTap: () => app.setAccent(accent),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          elevation: 0,
+          color: scheme.surfaceContainerLow,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text('说明', style: theme.textTheme.titleMedium),
+                const SizedBox(height: 8),
+                _Note(text: '账号、密码仅保存在本机，用于登录自动填充与自动获取验证码。'),
+                _Note(text: '开阀会暂扣押金，用完请及时在水控页关阀结算。'),
+                _Note(text: '遇到账务异常，请以学校一卡通系统记录为准。'),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        FilledButton.tonalIcon(
+          onPressed: () => _logout(context),
+          icon: const Icon(Icons.logout),
+          label: const Text('退出登录'),
         ),
       ],
     );
@@ -160,33 +152,31 @@ class _AccentDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     return Tooltip(
       message: accent.label,
-      child: SizedBox(
-        width: 46,
-        height: 46,
-        child: Material(
-          color: Colors.transparent,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            customBorder: const CircleBorder(),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: accent.seedFor(theme.brightness),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: selected ? scheme.onSurface : Colors.transparent,
-                  width: 2.5,
-                ),
-              ),
-              child: selected
-                  ? Icon(Icons.check, color: scheme.onPrimary, size: 20)
-                  : null,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Container(
+          width: 44,
+          height: 44,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: selected ? scheme.onSurface : scheme.outlineVariant,
+              width: selected ? 2.5 : 1,
             ),
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: accent.seed,
+              shape: BoxShape.circle,
+            ),
+            child: selected
+                ? const Icon(Icons.check, color: Colors.white, size: 20)
+                : null,
           ),
         ),
       ),
@@ -204,7 +194,7 @@ class _InfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

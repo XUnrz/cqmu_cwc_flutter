@@ -49,23 +49,31 @@ class AppState extends ChangeNotifier {
   Future<void> signIn({
     required String userNo,
     required String password,
-    required String openId,
+    String openId = '',
     String loginCode = '',
     String validateCode = '',
   }) async {
+    final String cleanOpenId = openId.trim();
     busy = true;
     notifyListeners();
     try {
-      final CwcSession s = await client.login(
-        userNo: userNo,
-        password: password,
-        openId: openId,
-        loginCode: loginCode,
-        validateCode: validateCode,
-      );
+      final CwcSession s = cleanOpenId.isEmpty
+          ? await client.loginDirect(
+              userNo: userNo,
+              password: password,
+              loginCode: loginCode,
+              validateCode: validateCode,
+            )
+          : await client.login(
+              userNo: userNo,
+              password: password,
+              openId: cleanOpenId,
+              loginCode: loginCode,
+              validateCode: validateCode,
+            );
       session = s;
       await SessionStore.save(s);
-      await SessionStore.saveLoginHints(userNo, password, openId);
+      await SessionStore.saveLoginHints(userNo, password, cleanOpenId);
     } finally {
       busy = false;
       notifyListeners();
